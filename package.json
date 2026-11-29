@@ -24,7 +24,8 @@
     "deploy": "pnpm run build && wrangler deploy",
     "cf-typegen": "wrangler types src/worker-configuration.d.ts",
     "db:migrate": "wrangler d1 migrations apply 9rtm-dev-db --local",
-    "db:migrate:prod": "wrangler d1 migrations apply 9rtm-dev-db --remote"
+    "db:migrate:prod": "wrangler d1 migrations apply 9rtm-dev-db --remote",
+    "db:migrate:preview": "wrangler d1 migrations apply 9rtm-dev-db-preview --remote --config wrangler.preview-db.jsonc"
   },
   "devDependencies": {
     "@eslint/compat": "^2.1.1",
