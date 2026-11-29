@@ -21,11 +21,11 @@
     "media:upload": "node scripts/media-upload.ts",
     "media:verify": "node scripts/media-verify.ts",
     "lighthouse": "lhci collect --config=./lighthouserc.cjs && node scripts/write-lighthouse-summary.ts",
-    "deploy": "pnpm run build && wrangler deploy --env=\"\"",
+    "deploy": "pnpm run build && wrangler deploy",
     "cf-typegen": "wrangler types src/worker-configuration.d.ts",
     "db:migrate": "wrangler d1 migrations apply 9rtm-dev-db --local",
     "db:migrate:prod": "wrangler d1 migrations apply 9rtm-dev-db --remote",
-    "db:migrate:preview": "wrangler d1 migrations apply 9rtm-dev-db-preview --remote --env preview"
+    "db:migrate:preview": "wrangler d1 migrations apply 9rtm-dev-db-preview --remote --config wrangler.preview-db.jsonc"
   },
   "devDependencies": {
     "@eslint/compat": "^2.1.1",

@@ -24,7 +24,7 @@
 
 PRごとに [Workers Previews](https://developers.cloudflare.com/workers/previews/) でプレビューURLを発行する。
 
-- Workers Buildsの Preview command は `npx wrangler preview --env preview`
-- `wrangler.jsonc` の `env.preview` でバインディングの接続先だけを差し替える（名前は本番と同じ）
+- Workers Buildsの Preview command は `npx wrangler preview`
+- `wrangler.jsonc` の `previews` でバインディングの接続先だけを差し替える（名前は本番と同じ）
   - D1: `9rtm-dev-db-preview`（`pnpm db:migrate:preview` でマイグレーション）
 - secretは `wrangler preview base-config secret put <KEY>` で設定する（本番のsecretとは別管理）
