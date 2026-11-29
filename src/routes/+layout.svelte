@@ -8,7 +8,7 @@
   import NavBar from "./_components/nav-bar.svelte";
   let { children, data } = $props();
 
-  // ノート記事ページはスマホの横マージンを半分にし、PCでは記事幅を5/4に広げる
+  // ノート記事ページはスマホの横マージンを少し狭くする（24px → 20px）
   const isNoteArticle = $derived(
     page.route.id?.startsWith("/notes/[slug]") ?? false,
   );
@@ -45,12 +45,7 @@
 </svelte:head>
 
 <ModeWatcher />
-<div
-  class={[
-    "mx-auto flex min-h-screen flex-col pb-28",
-    isNoteArticle ? "max-w-[52.5rem] px-2 sm:px-4" : "max-w-2xl px-4",
-  ]}
->
+<div class="mx-auto flex min-h-screen max-w-2xl flex-col px-4 pb-28">
   <div class={["flex-1", isNoteArticle ? "mx-1 sm:mx-2" : "mx-2"]}>
     {@render children()}
   </div>
