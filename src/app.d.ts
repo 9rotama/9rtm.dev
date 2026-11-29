@@ -11,9 +11,7 @@ declare global {
   namespace Cloudflare {
     interface Env {
       _9rtm_dev_db: D1Database;
-      _9rtm_dev_db_preview: D1Database;
       DISCORD_WEBHOOK_URL: string;
-      DISCORD_WEBHOOK_URL_PREVIEW?: string;
       LIKE_RATE_LIMITER: RateLimit;
     }
   }

@@ -26,12 +26,6 @@
       "database_name": "9rtm-dev-db",
       "database_id": "8b5304c0-cf2f-4aa5-8b07-5d89995ddc56",
     },
-    {
-      // プレビューURL（本番ドメイン以外）からのアクセスで使うDB
-      "binding": "_9rtm_dev_db_preview",
-      "database_name": "9rtm-dev-db-preview",
-      "database_id": "ea8a2237-0881-49f0-bac6-fa67bbabf6f2",
-    },
   ],
   "ratelimits": [
     {
@@ -43,4 +37,30 @@
       },
     },
   ],
+  // Workers Previews（`wrangler preview --env preview`）専用。`wrangler deploy --env preview` はしないこと
+  // （同じWorker名なので本番がプレビュー用DBに切り替わってしまう）
+  // Worker名・バインディング名は本番と同じにして、接続先だけを差し替える
+  "env": {
+    "preview": {
+      "name": "9rtm-dev",
+      "routes": [],
+      "d1_databases": [
+        {
+          "binding": "_9rtm_dev_db",
+          "database_name": "9rtm-dev-db-preview",
+          "database_id": "ea8a2237-0881-49f0-bac6-fa67bbabf6f2",
+        },
+      ],
+      "ratelimits": [
+        {
+          "name": "LIKE_RATE_LIMITER",
+          "namespace_id": "1001",
+          "simple": {
+            "limit": 5,
+            "period": 10,
+          },
+        },
+      ],
+    },
+  },
 }

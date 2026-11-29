@@ -1,6 +1,5 @@
 import type { RequestHandler } from "./$types";
 import { env } from "cloudflare:workers";
-import { PUBLIC_BASE_URL } from "$app/env/public";
 import { json } from "@sveltejs/kit";
 import { logger } from "#lib/logger.ts";
 import { z } from "zod";
@@ -17,18 +16,13 @@ async function hashIP(ip: string): Promise<string> {
   return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export const POST: RequestHandler = async ({ params, request, url }) => {
+export const POST: RequestHandler = async ({ params, request }) => {
   const { slug } = params;
 
-  // 本番ドメイン以外（プレビューURL・ローカル）からのいいねはdev用のDB・Discordチャンネルに向ける
-  const isProduction = url.hostname === new URL(PUBLIC_BASE_URL).hostname;
+  logger.debug({ slug }, "like request received");
 
-  logger.debug({ slug, isProduction }, "like request received");
-
-  const db = isProduction ? env._9rtm_dev_db : env._9rtm_dev_db_preview;
-  const webhookUrl = isProduction
-    ? env.DISCORD_WEBHOOK_URL
-    : env.DISCORD_WEBHOOK_URL_PREVIEW;
+  const db = env._9rtm_dev_db;
+  const webhookUrl = env.DISCORD_WEBHOOK_URL;
 
   // slug検証
   const validSlugs = getSelfNoteSlugs();
