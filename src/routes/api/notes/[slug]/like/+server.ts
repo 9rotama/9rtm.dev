@@ -66,18 +66,31 @@ export const POST: RequestHandler = async ({ params, request }) => {
 
   logger.info({ slug, likeCount }, "like recorded");
 
-  // Discord通知
+  // Discord通知（失敗してもいいね自体は成功として返す）
   if (webhookUrl) {
     const title = getSelfNoteTitle(slug) ?? slug;
     const countText = likeCount != null ? ` (${likeCount}件目)` : "";
-    await fetch(webhookUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        content: `「${title}」にいいねがつきました!${countText}`,
-      }),
-    });
-    logger.debug({ slug }, "discord notification sent");
+    try {
+      const response = await fetch(webhookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          content: `「${title}」にいいねがつきました!${countText}`,
+        }),
+      });
+      if (response.ok) {
+        logger.debug({ slug }, "discord notification sent");
+      } else {
+        logger.warn(
+          { slug, status: response.status },
+          "discord notification failed",
+        );
+      }
+    } catch (error) {
+      logger.warn({ slug, err: error }, "discord notification failed");
+    }
+  } else {
+    logger.info({ slug }, "discord webhook not configured");
   }
 
   return json({ success: true });
