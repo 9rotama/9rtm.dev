@@ -1,11 +1,17 @@
 <script lang="ts">
   import { PUBLIC_BASE_URL } from "$app/env/public";
 
+  import { page } from "$app/state";
   import { ModeWatcher } from "mode-watcher";
   import "../app.css";
   import Footer from "./_components/footer.svelte";
   import NavBar from "./_components/nav-bar.svelte";
   let { children, data } = $props();
+
+  // ノート記事ページはスマホの横マージンを少し狭くする（24px → 20px）
+  const isNoteArticle = $derived(
+    page.route.id?.startsWith("/notes/[slug]") ?? false,
+  );
 
   const jsonLd = JSON.stringify({
     "@context": "https://schema.org",
@@ -40,7 +46,7 @@
 
 <ModeWatcher />
 <div class="mx-auto flex min-h-screen max-w-2xl flex-col px-4 pb-28">
-  <div class="mx-2 flex-1">
+  <div class={["flex-1", isNoteArticle ? "mx-1 sm:mx-2" : "mx-2"]}>
     {@render children()}
   </div>
   <div class="mt-30">
