@@ -26,6 +26,12 @@
       "database_name": "9rtm-dev-db",
       "database_id": "8b5304c0-cf2f-4aa5-8b07-5d89995ddc56",
     },
+    {
+      // プレビューURL（本番ドメイン以外）からのアクセスで使うDB
+      "binding": "_9rtm_dev_db_preview",
+      "database_name": "9rtm-dev-db-preview",
+      "database_id": "ea8a2237-0881-49f0-bac6-fa67bbabf6f2",
+    },
   ],
   "ratelimits": [
     {
