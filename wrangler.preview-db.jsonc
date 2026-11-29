@@ -1,0 +1,13 @@
+// プレビュー用D1（wrangler.jsonc の previews.d1_databases）のマイグレーション専用設定。
+// `wrangler d1 migrations` は previews ブロック内のDBを参照できないため分けている
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "9rtm-dev",
+  "d1_databases": [
+    {
+      "binding": "_9rtm_dev_db",
+      "database_name": "9rtm-dev-db-preview",
+      "database_id": "ea8a2237-0881-49f0-bac6-fa67bbabf6f2",
+    },
+  ],
+}
