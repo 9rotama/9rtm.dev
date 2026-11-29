@@ -4,7 +4,7 @@ PRごとに [Workers Previews](https://developers.cloudflare.com/workers/preview
 
 ## 仕組み
 
-- Workers Buildsの Preview command は `npx wrangler preview`
+- Workers Buildsの Preview command は `pnpm exec wrangler preview`
 - プレビューURLは `<ブランチ名>-9rtm-dev.9rotama.workers.dev`（本番の `workers.dev` URLは無効のまま）
 - バインディング名・secret名は本番と同じにし、接続先・値だけを差し替える
 
