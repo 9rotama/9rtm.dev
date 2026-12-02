@@ -1,31 +1,12 @@
-import { readdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
-
-const categories = {
-  performance: "Performance",
-  accessibility: "Accessibility",
-  "best-practices": "Best Practices",
-  seo: "SEO",
-  "agentic-browsing": "Agentic Browsing",
-} as const;
-
-type Category = keyof typeof categories;
-
-type LighthouseReport = {
-  requestedUrl: string;
-  audits: Record<
-    string,
-    { numericValue: number; score: number | null; title: string }
-  >;
-  categories: Partial<
-    Record<
-      Category,
-      { score: number | null; auditRefs: { id: string; weight: number }[] }
-    >
-  >;
-};
-
-type FailedAudit = { category: Category; id: string; title: string };
+import { writeFile } from "node:fs/promises";
+import {
+  categories,
+  categoryIds,
+  loadReports,
+  summarizePages,
+  type Category,
+  type FailedAudit,
+} from "./lighthouse/report.ts";
 
 type SummaryRow = {
   url: string;
@@ -54,90 +35,28 @@ const metricThresholds = {
 
 type WarningMetric = keyof typeof metricThresholds;
 
-const auditedCategories = (Object.keys(categories) as Category[]).filter(
-  (category) => category !== "performance",
-);
-
-const median = (values: number[]) => {
-  const sorted = [...values].sort((left, right) => left - right);
-  return sorted[Math.floor(sorted.length / 2)];
-};
-
 const formatMilliseconds = (value: number) => `${(value / 1000).toFixed(1)} s`;
 const formatBytes = (value: number) =>
   `${Math.round(value / 1024).toLocaleString()} KiB`;
 const formatScore = (value: number | undefined) => value?.toString() ?? "-";
 
-const isFailed = (score: number | null | undefined) =>
-  score !== null && score !== undefined && score < 1;
-
-const reportFiles = (await readdir(reportsDirectory)).filter(
-  (file) => file.startsWith("lhr-") && file.endsWith(".json"),
-);
-const reports = await Promise.all(
-  reportFiles.map(
-    async (file) =>
-      JSON.parse(
-        await readFile(path.join(reportsDirectory, file), "utf8"),
-      ) as LighthouseReport,
+const rows: SummaryRow[] = summarizePages(
+  await loadReports(reportsDirectory),
+).map((page) => ({
+  url: page.path,
+  scores: Object.fromEntries(
+    categoryIds.map((category) => [category, page.scores[category]]),
+  ) as Record<Category, number | undefined>,
+  fcp: page.metrics.fcp ?? Number.NaN,
+  lcp: page.metrics.lcp ?? Number.NaN,
+  cls: page.metrics.cls ?? Number.NaN,
+  tbt: page.metrics.tbt ?? Number.NaN,
+  transferSize: page.metrics.transferSize ?? Number.NaN,
+  // Performance opportunities are reported in the metrics table instead.
+  failedAudits: page.failedAudits.filter(
+    (audit) => audit.category !== "performance",
   ),
-);
-
-const groupedReports = Map.groupBy(
-  reports,
-  (report) => new URL(report.requestedUrl).pathname,
-);
-
-const categoryScore = (pageReports: LighthouseReport[], category: Category) => {
-  const scores = pageReports
-    .map((report) => report.categories[category]?.score)
-    .filter((score) => typeof score === "number");
-  return scores.length === 0 ? undefined : Math.round(median(scores) * 100);
-};
-
-const failedAudits = (pageReports: LighthouseReport[]) =>
-  auditedCategories.flatMap((category) => {
-    // Weight-0 audits are informational and do not lower the category score.
-    const auditIds = new Set(
-      pageReports.flatMap(
-        (report) =>
-          report.categories[category]?.auditRefs
-            .filter((ref) => ref.weight > 0)
-            .map((ref) => ref.id) ?? [],
-      ),
-    );
-    return [...auditIds].flatMap((id) => {
-      const failedRuns = pageReports.filter(
-        (report) =>
-          report.categories[category] && isFailed(report.audits[id]?.score),
-      );
-      return failedRuns.length > pageReports.length / 2
-        ? [{ category, id, title: failedRuns[0].audits[id].title }]
-        : [];
-    });
-  });
-
-const rows: SummaryRow[] = [...groupedReports.entries()]
-  .sort(([left], [right]) => left.localeCompare(right))
-  .map(([url, pageReports]) => {
-    const value = (audit: string) =>
-      median(pageReports.map((report) => report.audits[audit].numericValue));
-    return {
-      url,
-      scores: Object.fromEntries(
-        (Object.keys(categories) as Category[]).map((category) => [
-          category,
-          categoryScore(pageReports, category),
-        ]),
-      ) as Record<Category, number | undefined>,
-      fcp: value("first-contentful-paint"),
-      lcp: value("largest-contentful-paint"),
-      cls: value("cumulative-layout-shift"),
-      tbt: value("total-blocking-time"),
-      transferSize: value("total-byte-weight"),
-      failedAudits: failedAudits(pageReports),
-    };
-  });
+}));
 
 const scoresTable = [
   `| URL | ${Object.values(categories).join(" | ")} |`,
