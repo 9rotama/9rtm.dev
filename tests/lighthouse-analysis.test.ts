@@ -5,9 +5,13 @@ import {
   diffResources,
   formatTick,
   judge,
+  metricSeries,
   niceTicks,
+  rate,
+  ratingBands,
+  scoreSeries,
 } from "../scripts/lighthouse/analysis/model.ts";
-import type { LighthouseRecord } from "../scripts/lighthouse/record.ts";
+import type { LighthouseRecord } from "../scripts/lighthouse/lib/record.ts";
 
 const record = (
   measuredAt: string,
@@ -110,4 +114,41 @@ it("pads a flat series so its axis still has a range", () => {
 
   expect(ticks.length).toBeGreaterThan(1);
   expect(ticks[0]).toBeLessThan(100);
+});
+
+it("rates values with Lighthouse's thresholds in the series' direction", () => {
+  const lcp = metricSeries.find((def) => def.id === "lcp")!;
+  const performance = scoreSeries.find((def) => def.id === "performance")!;
+
+  expect([2500, 3000, 4001].map((value) => rate(lcp, value))).toEqual([
+    "good",
+    "average",
+    "poor",
+  ]);
+  expect([90, 68, 49].map((value) => rate(performance, value))).toEqual([
+    "good",
+    "average",
+    "poor",
+  ]);
+});
+
+it("splits only the visible value range into rating bands", () => {
+  const lcp = metricSeries.find((def) => def.id === "lcp")!;
+
+  expect(ratingBands(lcp, 2000, 3000)).toEqual([
+    { rating: "good", from: 2000, to: 2500 },
+    { rating: "average", from: 2500, to: 3000 },
+  ]);
+  expect(ratingBands(lcp, 500, 900)).toEqual([
+    { rating: "good", from: 500, to: 900 },
+  ]);
+});
+
+it("has no middle band when a metric only passes or fails", () => {
+  const ttfb = metricSeries.find((def) => def.id === "ttfb")!;
+
+  expect(ratingBands(ttfb, 0, 1000).map((band) => band.rating)).toEqual([
+    "good",
+    "poor",
+  ]);
 });

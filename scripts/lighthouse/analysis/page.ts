@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { build, type Rolldown } from "vite";
-import type { LighthouseRecord } from "../record.ts";
+import type { LighthouseRecord } from "../lib/record.ts";
 
 const appEntry = fileURLToPath(new URL("./app.ts", import.meta.url));
 
@@ -38,6 +38,13 @@ const styles = /* css */ `
   --good: #006c10;
   --bad: #c62828;
   --selected: #fff4d6;
+  /* Rating colors follow the status palette; bands are tints so marks stay readable. */
+  --rating-good: #006c10;
+  --rating-average: #8a5a00;
+  --rating-poor: #c62828;
+  --band-good: rgba(10, 172, 35, 0.1);
+  --band-average: rgba(251, 179, 21, 0.16);
+  --band-poor: rgba(220, 60, 61, 0.12);
 }
 @media (prefers-color-scheme: dark) {
   .viz-root {
@@ -54,6 +61,12 @@ const styles = /* css */ `
     --good: #53c556;
     --bad: #eb6263;
     --selected: #2e2717;
+    --rating-good: #53c556;
+    --rating-average: #fbb315;
+    --rating-poor: #eb6263;
+    --band-good: rgba(10, 172, 35, 0.14);
+    --band-average: rgba(251, 179, 21, 0.14);
+    --band-poor: rgba(220, 60, 61, 0.18);
   }
 }
 * { box-sizing: border-box; }
@@ -106,6 +119,14 @@ button[aria-pressed="true"] { background: var(--text-primary); color: var(--surf
 }
 .chart-card figcaption { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
 .chart-title { font-weight: 600; }
+.direction { margin-left: 8px; font-size: 11px; font-weight: 400; color: var(--text-secondary); }
+.rating { font-size: 11px; font-weight: 600; white-space: nowrap; }
+.rating.good { color: var(--rating-good); }
+.rating.average { color: var(--rating-average); }
+.rating.poor { color: var(--rating-poor); }
+.band.good { fill: var(--band-good); }
+.band.average { fill: var(--band-average); }
+.band.poor { fill: var(--band-poor); }
 .chart-latest { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .chart-card svg { display: block; }
 .grid { stroke: var(--grid); stroke-width: 1; }
@@ -194,6 +215,11 @@ export async function renderAnalysisPage(
     <div class="legend">
       <span><span class="key main"></span>main（push / 手動実行）</span>
       <span><span class="key pr"></span>PR</span>
+      <span>背景色は Lighthouse の採点基準:
+        <span class="rating good">● 良好</span>
+        <span class="rating average">■ 要改善</span>
+        <span class="rating poor">▲ 不良</span>
+      </span>
     </div>
     <h3>スコア</h3>
     <div class="chart-grid" id="score-charts"></div>

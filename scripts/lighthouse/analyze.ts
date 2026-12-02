@@ -2,14 +2,14 @@ import { execFile } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { renderAnalysisPage } from "./lighthouse/analysis/page.ts";
-import { backfillFromArtifacts } from "./lighthouse/backfill.ts";
+import { renderAnalysisPage } from "./analysis/page.ts";
+import { backfillFromArtifacts } from "./lib/backfill.ts";
 import {
   dataBranch,
   fetchDataBranch,
   readRecordsFromDirectory,
   readRecordsFromGit,
-} from "./lighthouse/history.ts";
+} from "./lib/history.ts";
 
 const outputDirectory = ".lighthouse-analysis";
 

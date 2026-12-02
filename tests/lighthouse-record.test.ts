@@ -3,11 +3,11 @@ import {
   createRecord,
   recordFileName,
   sourceFromGitHubEnv,
-} from "../scripts/lighthouse/record.ts";
+} from "../scripts/lighthouse/lib/record.ts";
 import {
   summarizePages,
   type LighthouseReport,
-} from "../scripts/lighthouse/report.ts";
+} from "../scripts/lighthouse/lib/report.ts";
 
 type RunOptions = {
   url?: string;

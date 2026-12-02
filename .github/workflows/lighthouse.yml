@@ -15,8 +15,6 @@ on:
       - "wrangler.jsonc"
       - "lighthouserc.cjs"
       - "scripts/agent-adapter.ts"
-      - "scripts/write-lighthouse-summary.ts"
-      - "scripts/lighthouse-record.ts"
       - "scripts/lighthouse/**"
       - ".github/workflows/lighthouse.yml"
   # Mainline runs are the baseline that PR runs are compared against.
@@ -36,8 +34,6 @@ on:
       - "wrangler.jsonc"
       - "lighthouserc.cjs"
       - "scripts/agent-adapter.ts"
-      - "scripts/write-lighthouse-summary.ts"
-      - "scripts/lighthouse-record.ts"
       - "scripts/lighthouse/**"
       - ".github/workflows/lighthouse.yml"
   workflow_dispatch:
@@ -123,7 +119,7 @@ jobs:
           else
             git worktree add --orphan -b "$data_branch" "$data_dir"
           fi
-          record="$(node scripts/lighthouse-record.ts "$data_dir/records")"
+          record="$(node scripts/lighthouse/record.ts "$data_dir/records")"
           git -C "$data_dir" add records
           git -C "$data_dir" commit --quiet -m "Record Lighthouse run $GITHUB_RUN_ID ($LIGHTHOUSE_BRANCH)"
           # Each run adds its own file, so rebasing onto a concurrent run never conflicts.

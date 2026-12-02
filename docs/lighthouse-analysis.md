@@ -3,7 +3,7 @@
 ## 履歴の貯め方
 
 `.github/workflows/lighthouse.yml` は、PR・main への push・手動実行のたびに Lighthouse を計測する。
-計測後、`scripts/lighthouse-record.ts` がページごとの要約（スコア、指標、失敗した audit、リソース別の転送量）を 1 つの JSON にまとめる。
+計測後、`scripts/lighthouse/record.ts` がページごとの要約（スコア、指標、失敗した audit、リソース別の転送量）を 1 つの JSON にまとめる。
 workflow はその JSON を `lighthouse-data` ブランチの `records/` に commit する。
 
 - Actions の artifact は 14 日で消えるが、`lighthouse-data` ブランチの record は消えない。

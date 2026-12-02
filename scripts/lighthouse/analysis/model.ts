@@ -1,62 +1,117 @@
-import type { LighthouseRecord } from "../record.ts";
+import type { LighthouseRecord } from "../lib/record.ts";
 import type {
   Category,
   FailedAudit,
   Metric,
   PageSummary,
   ResourceUsage,
-} from "../report.ts";
+} from "../lib/report.ts";
 
 export type SeriesKey =
   | { kind: "score"; id: Category }
   | { kind: "metric"; id: Metric };
 
+/**
+ * The values where Lighthouse's own scoring crosses 0.9 (good) and 0.5 (poor).
+ * Metric values come from the mobile `p10` and `median` options of each audit
+ * in Lighthouse 13; scores use the 90 / 50 bands shown in the Lighthouse report.
+ */
+export type Thresholds = { good: number; poor: number };
+
 export type SeriesDef = SeriesKey & {
   label: string;
   unit: "score" | "ms" | "unitless" | "bytes";
   better: "higher" | "lower";
+  thresholds: Thresholds;
 };
 
-export const scoreSeries: SeriesDef[] = [
-  { kind: "score", id: "performance", label: "Performance" },
-  { kind: "score", id: "accessibility", label: "Accessibility" },
-  { kind: "score", id: "best-practices", label: "Best Practices" },
-  { kind: "score", id: "seo", label: "SEO" },
-  { kind: "score", id: "agentic-browsing", label: "Agentic Browsing" },
-].map((def) => ({
-  ...(def as SeriesKey & { label: string }),
+export const scoreSeries: SeriesDef[] = (
+  [
+    { kind: "score", id: "performance", label: "Performance" },
+    { kind: "score", id: "accessibility", label: "Accessibility" },
+    { kind: "score", id: "best-practices", label: "Best Practices" },
+    { kind: "score", id: "seo", label: "SEO" },
+    { kind: "score", id: "agentic-browsing", label: "Agentic Browsing" },
+  ] as (SeriesKey & { label: string })[]
+).map((def) => ({
+  ...def,
   unit: "score",
   better: "higher",
+  thresholds: { good: 90, poor: 50 },
 }));
 
+const metric = (
+  id: Metric,
+  label: string,
+  unit: SeriesDef["unit"],
+  thresholds: Thresholds,
+): SeriesDef => ({
+  kind: "metric",
+  id,
+  label,
+  unit,
+  better: "lower",
+  thresholds,
+});
+
 export const metricSeries: SeriesDef[] = [
-  { kind: "metric", id: "fcp", label: "FCP", unit: "ms", better: "lower" },
-  { kind: "metric", id: "lcp", label: "LCP", unit: "ms", better: "lower" },
-  {
-    kind: "metric",
-    id: "cls",
-    label: "CLS",
-    unit: "unitless",
-    better: "lower",
-  },
-  { kind: "metric", id: "tbt", label: "TBT", unit: "ms", better: "lower" },
-  {
-    kind: "metric",
-    id: "si",
-    label: "Speed Index",
-    unit: "ms",
-    better: "lower",
-  },
-  { kind: "metric", id: "tti", label: "TTI", unit: "ms", better: "lower" },
-  { kind: "metric", id: "ttfb", label: "TTFB", unit: "ms", better: "lower" },
-  {
-    kind: "metric",
-    id: "transferSize",
-    label: "Transfer size",
-    unit: "bytes",
-    better: "lower",
-  },
+  metric("fcp", "FCP", "ms", { good: 1800, poor: 3000 }),
+  metric("lcp", "LCP", "ms", { good: 2500, poor: 4000 }),
+  metric("cls", "CLS", "unitless", { good: 0.1, poor: 0.25 }),
+  metric("tbt", "TBT", "ms", { good: 200, poor: 600 }),
+  metric("si", "Speed Index", "ms", { good: 3387, poor: 5800 }),
+  metric("tti", "TTI", "ms", { good: 3785, poor: 7300 }),
+  // Lighthouse only passes or fails server response time, at 600 ms.
+  metric("ttfb", "TTFB", "ms", { good: 600, poor: 600 }),
+  metric("transferSize", "Transfer size", "bytes", {
+    good: 2667 * 1024,
+    poor: 4000 * 1024,
+  }),
 ];
+
+export type Rating = "good" | "average" | "poor";
+
+export function rate(
+  def: Pick<SeriesDef, "better" | "thresholds">,
+  value: number,
+): Rating {
+  const { good, poor } = def.thresholds;
+  if (def.better === "higher") {
+    return value >= good ? "good" : value >= poor ? "average" : "poor";
+  }
+  return value <= good ? "good" : value <= poor ? "average" : "poor";
+}
+
+export type RatingBand = { rating: Rating; from: number; to: number };
+
+/** Splits the visible value range [min, max] into the rating bands it crosses. */
+export function ratingBands(
+  def: Pick<SeriesDef, "better" | "thresholds">,
+  min: number,
+  max: number,
+): RatingBand[] {
+  const { good, poor } = def.thresholds;
+  const [low, high] = [Math.min(good, poor), Math.max(good, poor)];
+  const bands: RatingBand[] =
+    def.better === "higher"
+      ? [
+          { rating: "poor", from: -Infinity, to: low },
+          { rating: "average", from: low, to: high },
+          { rating: "good", from: high, to: Infinity },
+        ]
+      : [
+          { rating: "good", from: -Infinity, to: low },
+          { rating: "average", from: low, to: high },
+          { rating: "poor", from: high, to: Infinity },
+        ];
+  return bands
+    .map((band) => ({
+      ...band,
+      from: Math.max(band.from, min),
+      to: Math.min(band.to, max),
+    }))
+    .filter((band) => band.to > band.from);
+}
 
 export const findPage = (record: LighthouseRecord, pagePath: string) =>
   record.pages.find((page) => page.path === pagePath);

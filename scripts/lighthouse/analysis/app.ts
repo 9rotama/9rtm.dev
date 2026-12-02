@@ -1,5 +1,5 @@
-import type { LighthouseRecord } from "../record.ts";
-import type { FailedAudit } from "../report.ts";
+import type { LighthouseRecord } from "../lib/record.ts";
+import type { FailedAudit } from "../lib/report.ts";
 import {
   defaultComparison,
   diffAudits,
@@ -13,9 +13,12 @@ import {
   metricSeries,
   niceTicks,
   pagePaths,
+  rate,
+  ratingBands,
   recordLabel,
   scoreSeries,
   valueOf,
+  type Rating,
   type SeriesDef,
   type Verdict,
 } from "./model.ts";
@@ -94,6 +97,29 @@ const kindLabel = (record: LighthouseRecord) =>
     ? `PR #${record.source.pullRequest.number}`
     : record.source.branch;
 
+const ratingText: Record<Rating, string> = {
+  good: "良好",
+  average: "要改善",
+  poor: "不良",
+};
+
+// The marks echo Lighthouse's own circle / square / triangle so the rating
+// never depends on color alone.
+const ratingMark: Record<Rating, string> = {
+  good: "●",
+  average: "■",
+  poor: "▲",
+};
+
+const ratingBadge = (def: SeriesDef, value: number) => {
+  const rating = rate(def, value);
+  return h(
+    "span",
+    { class: `rating ${rating}` },
+    `${ratingMark[rating]} ${ratingText[rating]}`,
+  );
+};
+
 const verdictText: Record<Verdict, string> = {
   better: "改善",
   worse: "悪化",
@@ -144,7 +170,7 @@ type Point = {
 };
 
 const chartHeight = 150;
-const margin = { top: 22, right: 14, bottom: 22, left: 52 };
+const margin = { top: 22, right: 14, bottom: 22, left: 64 };
 
 function formatAxisDate(time: number) {
   const date = new Date(time);
@@ -172,9 +198,24 @@ function renderChart(def: SeriesDef, visible: LighthouseRecord[]) {
     h(
       "figcaption",
       {},
-      h("span", { class: "chart-title" }, def.label),
+      h(
+        "span",
+        { class: "chart-title" },
+        def.label,
+        h(
+          "span",
+          { class: "direction" },
+          def.better === "higher" ? "↑ 高いほど良い" : "↓ 低いほど良い",
+        ),
+      ),
       latest &&
-        h("span", { class: "chart-latest" }, formatValue(def, latest.value)),
+        h(
+          "span",
+          { class: "chart-latest" },
+          formatValue(def, latest.value),
+          " ",
+          ratingBadge(def, latest.value),
+        ),
     ),
   );
   if (points.length === 0) {
@@ -215,6 +256,21 @@ function renderChart(def: SeriesDef, visible: LighthouseRecord[]) {
     role: "img",
     "aria-label": `${def.label} の推移（${state.page}）`,
   });
+
+  for (const band of ratingBands(def, minValue, maxValue)) {
+    const top = y(band.to);
+    const height = y(band.from) - top;
+    add(
+      svg,
+      s("rect", {
+        class: `band ${band.rating}`,
+        x: margin.left,
+        y: top,
+        width: plotWidth,
+        height,
+      }),
+    );
+  }
 
   for (const tick of ticks) {
     add(
@@ -354,7 +410,17 @@ function renderChart(def: SeriesDef, visible: LighthouseRecord[]) {
     hover.setAttribute("visibility", "visible");
     showTooltip(
       [
-        h("strong", { class: "tooltip-value" }, formatValue(def, point.value)),
+        h(
+          "span",
+          {},
+          h(
+            "strong",
+            { class: "tooltip-value" },
+            formatValue(def, point.value),
+          ),
+          " ",
+          ratingBadge(def, point.value),
+        ),
         h(
           "span",
           { class: "tooltip-key" },

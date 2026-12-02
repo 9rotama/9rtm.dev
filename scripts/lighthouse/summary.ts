@@ -6,7 +6,7 @@ import {
   summarizePages,
   type Category,
   type FailedAudit,
-} from "./lighthouse/report.ts";
+} from "./lib/report.ts";
 
 type SummaryRow = {
   url: string;
