@@ -1,18 +1,21 @@
 <script lang="ts">
   import { PUBLIC_BASE_URL } from "$app/env/public";
   import { goto } from "$app/navigation";
-  import { browser } from "$app/env";
   import { page } from "$app/state";
   import type { PageProps } from "./$types";
   import GradientBorder from "../_components/gradient-border.svelte";
   import Note from "./_components/note.svelte";
   import Tag from "./_components/tag.svelte";
   import Mascot from "./_components/mascot.svelte";
+  import { onMount, tick } from "svelte";
 
   let { data }: PageProps = $props();
 
+  // hydration 中はサーバーの HTML と同じ全件を描画し、マウント後に絞り込む。
+  // hydration 中に絞り込むと DOM が作り直され、表示中の行もずれとして数えられるため。
+  let mounted = $state(false);
   const selectedTag = $derived(
-    browser ? page.url.searchParams.get("tag") : null,
+    mounted ? page.url.searchParams.get("tag") : null,
   );
 
   const allTags = $derived.by(() => {
@@ -28,6 +31,20 @@
   const filteredNotes = $derived.by(() => {
     if (!selectedTag) return data.notes;
     return data.notes.filter((note) => note.tags.includes(selectedTag));
+  });
+
+  // prerender のため、サーバーは ?tag= を読めず全件を描画する。
+  // hydration 後に絞り込むと一覧が縮んでレイアウトがずれるので、
+  // 最初の描画の前に同じ絞り込みを CSS で当てておく。
+  // /notes を prerender から外せばサーバーで絞り込めるが、全リクエストが Worker の SSR になるため選ばない。
+  const tagPrefilterStyleId = "notes-tag-prefilter";
+  const tagPrefilterScript = `(()=>{const t=new URLSearchParams(location.search).get("tag");if(!t)return;const s=document.createElement("style");s.id=${JSON.stringify(tagPrefilterStyleId)};s.textContent="[data-note-tags]:not([data-note-tags~="+CSS.escape(t)+"]){display:none}";document.head.append(s)})()`;
+
+  onMount(async () => {
+    mounted = true;
+    await tick();
+    // Svelte 側の絞り込みが反映されたので外す。残すと「all」に戻しても一覧が隠れたままになる
+    document.getElementById(tagPrefilterStyleId)?.remove();
   });
 
   function selectTag(tag: string | null) {
@@ -75,15 +92,17 @@
     </div>
 
     <div class="mt-16 flex w-full flex-col">
-      {#each filteredNotes as note, i (i)}
-        <Note data={note} />
-        <GradientBorder />
-        <!--↓svelteが動的ルート用のOGPをクロールさせるための空リンク-->
-        <a
-          class="hidden"
-          href={`/notes/${encodeURIComponent(note.slug)}/ogp.webp`}
-          aria-label="ogp"
-        ></a>
+      {#each filteredNotes as note (note.slug)}
+        <div data-note-tags={note.tags.join(" ")}>
+          <Note data={note} />
+          <GradientBorder />
+          <!--↓svelteが動的ルート用のOGPをクロールさせるための空リンク-->
+          <a
+            class="hidden"
+            href={`/notes/${encodeURIComponent(note.slug)}/ogp.webp`}
+            aria-label="ogp"
+          ></a>
+        </div>
       {/each}
     </div>
   </div>
@@ -93,6 +112,8 @@
 </main>
 
 <svelte:head>
+  <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+  {@html "<script>" + tagPrefilterScript + "<" + "/script>"}
   <title>notes | 9rtm.dev</title>
   <meta
     name="description"
