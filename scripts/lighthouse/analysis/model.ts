@@ -216,8 +216,11 @@ export function diffResources(
     );
 }
 
+export const mainBranch = "main";
+
+// A manual run can target any branch, so the event alone does not make a run part of the baseline.
 export const isMainline = (record: LighthouseRecord) =>
-  record.source.event !== "pull_request";
+  record.source.event !== "pull_request" && record.source.branch === mainBranch;
 
 export function recordLabel(record: LighthouseRecord) {
   const date = new Date(record.measuredAt);

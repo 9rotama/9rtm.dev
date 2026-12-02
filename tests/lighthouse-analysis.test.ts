@@ -4,6 +4,7 @@ import {
   diffAudits,
   diffResources,
   formatTick,
+  isMainline,
   judge,
   metricSeries,
   niceTicks,
@@ -151,4 +152,17 @@ it("has no middle band when a metric only passes or fails", () => {
     "good",
     "poor",
   ]);
+});
+
+it("treats only non-PR runs on main as the baseline", () => {
+  const manualOnFeature: LighthouseRecord = {
+    ...record("2026-12-01T00:00:00Z", "push"),
+    source: { event: "workflow_dispatch", branch: "feat/x", sha: "abc" },
+  };
+
+  expect(isMainline(record("2026-12-01T00:00:00Z", "push"))).toBe(true);
+  expect(isMainline(record("2026-12-01T00:00:00Z", "pull_request"))).toBe(
+    false,
+  );
+  expect(isMainline(manualOnFeature)).toBe(false);
 });

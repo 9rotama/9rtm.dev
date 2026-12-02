@@ -213,7 +213,7 @@ export async function renderAnalysisPage(
     <h2>推移</h2>
     <p class="hint">グラフの点をクリックすると比較の B に、Shift+クリックすると A に設定します。値は 1 回の計測で複数回実行した結果の中央値です。</p>
     <div class="legend">
-      <span><span class="key main"></span>main（push / 手動実行）</span>
+      <span><span class="key main"></span>main（main ブランチへの push・手動実行）</span>
       <span><span class="key pr"></span>PR</span>
       <span>背景色は Lighthouse の採点基準:
         <span class="rating good">● 良好</span>
