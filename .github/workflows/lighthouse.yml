@@ -15,8 +15,28 @@ on:
       - "wrangler.jsonc"
       - "lighthouserc.cjs"
       - "scripts/agent-adapter.ts"
-      - "scripts/write-lighthouse-summary.ts"
+      - "scripts/lighthouse/**"
       - ".github/workflows/lighthouse.yml"
+  # Mainline runs are the baseline that PR runs are compared against.
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "static/**"
+      - "contents/**"
+      - "_headers"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "svelte-preprocess.js"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - "wrangler.jsonc"
+      - "lighthouserc.cjs"
+      - "scripts/agent-adapter.ts"
+      - "scripts/lighthouse/**"
+      - ".github/workflows/lighthouse.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,7 +45,8 @@ jobs:
   lighthouse:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      # Needed to append measurement records to the lighthouse-data branch.
+      contents: write
       issues: write
       pull-requests: write
     env:
@@ -76,9 +97,45 @@ jobs:
           include-hidden-files: true
           retention-days: 14
 
+      - name: Record Lighthouse history
+        if: >-
+          success() &&
+          (github.event_name != 'pull_request' ||
+          github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          LIGHTHOUSE_BRANCH: ${{ github.head_ref || github.ref_name }}
+          LIGHTHOUSE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          LIGHTHOUSE_PR_NUMBER: ${{ github.event.pull_request.number }}
+          LIGHTHOUSE_PR_TITLE: ${{ github.event.pull_request.title }}
+          LIGHTHOUSE_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          data_branch=lighthouse-data
+          data_dir="$RUNNER_TEMP/$data_branch"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin "$data_branch" > /dev/null; then
+            git fetch --quiet origin "$data_branch"
+            git worktree add --detach "$data_dir" FETCH_HEAD
+          else
+            git worktree add --orphan -b "$data_branch" "$data_dir"
+          fi
+          record="$(node scripts/lighthouse/record.ts "$data_dir/records")"
+          git -C "$data_dir" add records
+          git -C "$data_dir" commit --quiet -m "Record Lighthouse run $GITHUB_RUN_ID ($LIGHTHOUSE_BRANCH)"
+          # Each run adds its own file, so rebasing onto a concurrent run never conflicts.
+          for attempt in {1..5}; do
+            if git -C "$data_dir" push --quiet origin "HEAD:refs/heads/$data_branch"; then
+              echo "Recorded $(basename "$record")"
+              exit 0
+            fi
+            git -C "$data_dir" pull --quiet --rebase origin "$data_branch"
+          done
+          exit 1
+
       - name: Comment Lighthouse report
         if: >-
           success() &&
+          github.event_name == 'pull_request' &&
           github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
