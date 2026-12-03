@@ -78,11 +78,14 @@
  * 目分量で調整しない: 合っていない値ではずれが残る。フォントを差し替えたら算出し直す。
  * unicode-range を省かない: 省くと Web フォントに無い文字（→ など）が、
  * 読み込み後も拡大・縮小した Arial のまま残る。範囲は各 Web フォントの収録文字に合わせた。
- * Android など Arial が無い環境では local() が解決せず、この調整は効かない。
+ * Linux 向けに Liberation Sans / Mono も探す: Arial / Courier New と文字幅・行の高さが同じなので同じ値で合う。
+ * Android は Arial も Liberation も無いので、この調整は効かない。
  */
 @font-face {
   font-family: "Michroma Fallback";
-  src: local("Arial"), local("ArialMT");
+  src:
+    local("Arial"), local("ArialMT"), local("Liberation Sans"),
+    local("LiberationSans");
   size-adjust: 141.6352%;
   ascent-override: 81.6358%;
   descent-override: 18.7542%;
@@ -103,7 +106,9 @@
 /* 太字を Arial Regular から合成させない: 合成した太字は Mona Sans Bold と幅が合わない */
 @font-face {
   font-family: "Mona Sans Fallback";
-  src: local("Arial"), local("ArialMT");
+  src:
+    local("Arial"), local("ArialMT"), local("Liberation Sans"),
+    local("LiberationSans");
   font-weight: 400;
   size-adjust: 103.3758%;
   ascent-override: 105.4406%;
@@ -119,7 +124,9 @@
 
 @font-face {
   font-family: "Mona Sans Fallback";
-  src: local("Arial Bold"), local("Arial-BoldMT");
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
   font-weight: 700;
   size-adjust: 100.6439%;
   ascent-override: 108.3026%;
@@ -135,7 +142,9 @@
 
 @font-face {
   font-family: "Mona Sans Mono Fallback";
-  src: local("Courier New"), local("CourierNewPSMT");
+  src:
+    local("Courier New"), local("CourierNewPSMT"), local("Liberation Mono"),
+    local("LiberationMono");
   size-adjust: 87.819%;
   ascent-override: 124.1189%;
   descent-override: 36.4386%;
