@@ -1,5 +1,6 @@
 <script lang="ts">
   import { PUBLIC_BASE_URL } from "$app/env/public";
+  import { browser } from "$app/env";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import type { PageProps } from "./$types";
@@ -11,11 +12,22 @@
 
   let { data }: PageProps = $props();
 
-  // hydration 中はサーバーの HTML と同じ全件を描画し、マウント後に絞り込む。
+  // prerender のため、サーバーは ?tag= を読めず全件を描画する。
+  // hydration 後に絞り込むと一覧が縮んでレイアウトがずれるので、
+  // 最初の描画の前に同じ絞り込みを CSS で当てておく。
+  // /notes を prerender から外せばサーバーで絞り込めるが、全リクエストが Worker の SSR になるため選ばない。
+  // タグを空白区切りにして ~= で照合しない: 空白を含むタグで Svelte 側の絞り込みと結果が食い違う。
+  const tagPrefilterStyleId = "notes-tag-prefilter";
+  const tagPrefilterScript = `(()=>{const t=new URLSearchParams(location.search).get("tag");if(!t)return;const s=document.createElement("style");s.id=${JSON.stringify(tagPrefilterStyleId)};s.textContent='[data-note-tags]:not([data-note-tags*="'+CSS.escape(JSON.stringify(t))+'"]){display:none}';document.head.append(s)})()`;
+
+  // CSS の絞り込みが効いた HTML を hydration する間は、サーバーの HTML と同じ全件を描画する。
   // hydration 中に絞り込むと DOM が作り直され、表示中の行もずれとして数えられるため。
-  let mounted = $state(false);
+  // クライアント側の遷移では CSS が無いので、最初から絞り込む。
+  let filterReady = $state(
+    browser && !document.getElementById(tagPrefilterStyleId),
+  );
   const selectedTag = $derived(
-    mounted ? page.url.searchParams.get("tag") : null,
+    filterReady ? page.url.searchParams.get("tag") : null,
   );
 
   const allTags = $derived.by(() => {
@@ -33,15 +45,8 @@
     return data.notes.filter((note) => note.tags.includes(selectedTag));
   });
 
-  // prerender のため、サーバーは ?tag= を読めず全件を描画する。
-  // hydration 後に絞り込むと一覧が縮んでレイアウトがずれるので、
-  // 最初の描画の前に同じ絞り込みを CSS で当てておく。
-  // /notes を prerender から外せばサーバーで絞り込めるが、全リクエストが Worker の SSR になるため選ばない。
-  const tagPrefilterStyleId = "notes-tag-prefilter";
-  const tagPrefilterScript = `(()=>{const t=new URLSearchParams(location.search).get("tag");if(!t)return;const s=document.createElement("style");s.id=${JSON.stringify(tagPrefilterStyleId)};s.textContent="[data-note-tags]:not([data-note-tags~="+CSS.escape(t)+"]){display:none}";document.head.append(s)})()`;
-
   onMount(async () => {
-    mounted = true;
+    filterReady = true;
     await tick();
     // Svelte 側の絞り込みが反映されたので外す。残すと「all」に戻しても一覧が隠れたままになる
     document.getElementById(tagPrefilterStyleId)?.remove();
@@ -93,7 +98,7 @@
 
     <div class="mt-16 flex w-full flex-col">
       {#each filteredNotes as note (note.slug)}
-        <div data-note-tags={note.tags.join(" ")}>
+        <div data-note-tags={JSON.stringify(note.tags)}>
           <Note data={note} />
           <GradientBorder />
           <!--↓svelteが動的ルート用のOGPをクロールさせるための空リンク-->
