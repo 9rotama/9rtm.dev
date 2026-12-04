@@ -26,7 +26,7 @@
 
 <div
   bind:this={container}
-  class="mx-auto mt-8 aspect-[5/3] w-full max-w-[600px] overflow-clip rounded-2xl mask-y-from-90% mask-y-to-100% mask-x-from-90% mask-x-to-100%"
+  class="mx-auto mt-8 aspect-[4/3] w-full max-w-[600px] overflow-clip rounded-2xl mask-y-from-90% mask-y-to-100% mask-x-from-90% mask-x-to-100% sm:aspect-[5/3]"
 >
   {#if EmotiKun}
     <EmotiKun />
