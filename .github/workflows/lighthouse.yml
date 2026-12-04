@@ -71,6 +71,9 @@ jobs:
         run: pnpm build
 
       - name: Measure Lighthouse
+        env:
+          # The main commit the change is judged against; push events have no PR base.
+          LIGHTHOUSE_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           pnpm preview:ci > /tmp/wrangler-preview.log 2>&1 &
           preview_pid=$!

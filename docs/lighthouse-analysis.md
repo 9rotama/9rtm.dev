@@ -10,6 +10,15 @@ workflow はその JSON を `lighthouse-data` ブランチの `records/` に com
 - fork からの PR は書き込み権限がないため記録しない。
 - `lighthouse-data` は main と履歴を共有しない孤立ブランチで、record 以外のファイルは置かない。
 
+## PR コメントの main との比較
+
+`scripts/lighthouse/summary.ts` は、PR コメントの各値に main からの変化を併記する（例: `77 (🔴 −5)`）。
+
+- 比較相手は、PR の base commit で計測した main の record。無ければ main の最新の record を使い、その旨をコメントに書く。
+- main への push では、push 前の commit で計測した record と比べる。
+- 判定は分析ページと同じで、1% 未満の変化と表示精度で 0 になる変化は省く。
+- `lighthouse-data` を読めないときは、比較なしでコメントを出す。
+
 ## 分析ページの作り方
 
 ```sh

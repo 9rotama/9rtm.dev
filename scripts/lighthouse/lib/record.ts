@@ -25,6 +25,28 @@ export type LighthouseRecord = {
   pages: PageSummary[];
 };
 
+export const mainBranch = "main";
+
+// A manual run can target any branch, so the event alone does not make a run part of the baseline.
+export const isMainline = (record: LighthouseRecord) =>
+  record.source.event !== "pull_request" && record.source.branch === mainBranch;
+
+/**
+ * Picks the mainline record a new run should be judged against: the one
+ * measured at `baseSha` when it exists, otherwise the latest mainline record.
+ * `records` must be sorted oldest first.
+ */
+export function selectBaseline(
+  records: LighthouseRecord[],
+  baseSha?: string,
+): LighthouseRecord | undefined {
+  const mainline = records.filter(isMainline);
+  return (
+    (baseSha && mainline.findLast((record) => record.source.sha === baseSha)) ||
+    mainline.at(-1)
+  );
+}
+
 export function createRecord(
   reports: LighthouseReport[],
   source: RecordSource,
