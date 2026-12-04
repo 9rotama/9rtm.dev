@@ -13,7 +13,7 @@
     "strict": true,
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
-    "types": ["$app/types", "@types/node", "./src/worker-configuration.d.ts"]
+    "types": ["$app/types", "@types/node"]
   },
   "include": [
     ".svelte-kit/ambient.d.ts",
