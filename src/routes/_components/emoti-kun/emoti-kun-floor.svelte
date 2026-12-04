@@ -8,7 +8,7 @@
   import EmotiKunFloorVert from "./emoti-kun-floor.vert?raw";
 
   interface Props {
-    /** trueになるとグリッドをフェードインする */
+    /** trueになるとグリッドを中心から広げて表示する */
     visible?: boolean;
   }
 
@@ -25,29 +25,30 @@
 
   let time = $state(0);
 
-  const fadeAnim = { opacity: 0 };
-  let opacity = $state(0);
-  let faded = false;
+  // 可視範囲の半径（0で非表示、1で全体を表示）
+  const revealAnim = { radius: 0 };
+  let revealRadius = $state(0);
+  let revealed = false;
 
   $effect(() => {
-    if (!visible || faded) return;
-    faded = true;
+    if (!visible || revealed) return;
+    revealed = true;
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      fadeAnim.opacity = 1;
+      revealAnim.radius = 1;
       return;
     }
-    animate(fadeAnim, {
-      opacity: 1,
-      duration: 600,
-      ease: eases.outQuad,
+    animate(revealAnim, {
+      radius: 1,
+      duration: 700,
+      ease: eases.outCubic,
     });
   });
 
   useTask(
     (delta) => {
       time = (time + delta) % TIME_CYCLE;
-      opacity = fadeAnim.opacity;
+      revealRadius = revealAnim.radius;
     },
     { autoStart: true },
   );
@@ -60,7 +61,7 @@
     vertexShader={EmotiKunFloorVert}
     uniforms={{
       u_time: { value: 0 },
-      u_opacity: { value: 0 },
+      u_reveal: { value: 0 },
       u_grid_r: { value: 0 },
       u_grid_g: { value: 0 },
       u_grid_b: { value: 0 },
@@ -69,7 +70,7 @@
       u_bg_b: { value: 0 },
     }}
     uniforms.u_time.value={time}
-    uniforms.u_opacity.value={opacity}
+    uniforms.u_reveal.value={revealRadius}
     uniforms.u_grid_r.value={gridColor.r}
     uniforms.u_grid_g.value={gridColor.g}
     uniforms.u_grid_b.value={gridColor.b}
