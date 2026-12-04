@@ -14,19 +14,7 @@
 
   const { hovered = false }: Props = $props();
 
-  const { scene, size } = useThrelte();
-
-  // スマホなど狭い画面（キャンバス幅500px未満）ではキャラクターが小さく見えるため、カメラを近づける
-  const isNarrow = $derived($size.width < 500);
-  // 寄った分キャラクターが上に寄るので、カメラと注視点を上げて中央に収める
-  const camera = $derived<{
-    position: [number, number, number];
-    target: [number, number, number];
-  }>(
-    isNarrow
-      ? { position: [0, 3.8, 6], target: [0, 2.3, 0] }
-      : { position: [0, 3, 8], target: [0, 1.5, 0] },
-  );
+  const { scene } = useThrelte();
 
   const colors = $derived(
     getEmotiKunColors(mode.current === "dark" ? "dark" : "light"),
@@ -39,9 +27,9 @@
 
 <EmotiKunText {hovered} />
 <EmotiKunFloor />
-<T.PerspectiveCamera makeDefault fov={50} position={camera.position}>
+<T.PerspectiveCamera makeDefault fov={50} position={[0, 3, 8]}>
   <OrbitControls
-    target={camera.target}
+    target={[0, 1.5, 0]}
     enableZoom={false}
     enableDamping
     enablePan={false}

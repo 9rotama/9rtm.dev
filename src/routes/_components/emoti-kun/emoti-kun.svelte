@@ -9,6 +9,7 @@
   onpointerenter={() => (hovered = true)}
   onpointerleave={() => (hovered = false)}
   role="img"
+  class="size-full"
 >
   <Canvas>
     <EmotiKunScene {hovered} />
