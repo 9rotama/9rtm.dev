@@ -39,7 +39,7 @@
     }
     animate(enterAnim, {
       y: 0,
-      duration: 1400,
+      duration: 850,
       ease: eases.outBack(1.4),
     });
   });
