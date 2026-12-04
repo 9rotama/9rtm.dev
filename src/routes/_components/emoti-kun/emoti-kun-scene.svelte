@@ -16,6 +16,9 @@
 
   const { scene } = useThrelte();
 
+  // キャラクターの読み込み完了に合わせてグリッドも表示する
+  let appeared = $state(false);
+
   const colors = $derived(
     getEmotiKunColors(mode.current === "dark" ? "dark" : "light"),
   );
@@ -25,8 +28,8 @@
   });
 </script>
 
-<EmotiKunText {hovered} />
-<EmotiKunFloor />
+<EmotiKunText {hovered} onappear={() => (appeared = true)} />
+<EmotiKunFloor visible={appeared} />
 <T.PerspectiveCamera makeDefault fov={50} position={[0, 3, 8]}>
   <OrbitControls
     target={[0, 1.5, 0]}
