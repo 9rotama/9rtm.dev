@@ -10,6 +10,7 @@
   export { default as h6 } from "./h6.svelte";
   export { default as img } from "./img.svelte";
   export { default as LinkPreview } from "./link-preview.svelte";
+  export { default as MermaidDiagram } from "./mermaid-diagram.svelte";
   export { default as p } from "./p.svelte";
 </script>
 

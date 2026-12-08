@@ -7,6 +7,7 @@ import rehypeUnwrapImages from "rehype-unwrap-images";
 import remarkGfm from "remark-gfm";
 import { createHighlighter } from "shiki";
 import rehypeLinkPreview from "./src/lib/link-preview/rehype-link-preview.ts";
+import { renderMermaidMarkup } from "./src/lib/mermaid/render-mermaid.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -47,6 +48,9 @@ const mdsvexOptions = {
   highlight: {
     highlighter: async (code, lang = "text") => {
       lang ??= "text";
+      if (lang === "mermaid") {
+        return renderMermaidMarkup(code);
+      }
       // "javascript:example.js" → ["javascript", "example.js"]
       const colonIndex = lang.indexOf(":");
       const hasFilename = colonIndex !== -1;
