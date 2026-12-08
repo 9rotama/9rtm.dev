@@ -10,6 +10,7 @@ import {
   noteEditorApiPlugin,
 } from "./src/lib/note-editor/vite-plugin.ts";
 import { excludeUnpublishedNotesPlugin } from "./src/lib/unpublished-notes/vite-plugin.ts";
+import { inlineSvgHmrPlugin } from "./src/lib/svg-diagram/vite-plugin.ts";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
@@ -21,6 +22,7 @@ export default defineConfig(({ mode }) => {
       enhancedImages(),
       tailwindcss(),
       linkPreviewBuildPlugin({ baseUrl: env.PUBLIC_BASE_URL }),
+      inlineSvgHmrPlugin(),
       sveltekit({ ...svelteOptions, adapter: agentAdapter() }),
     ],
     ssr: {

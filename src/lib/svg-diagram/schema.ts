@@ -1,0 +1,193 @@
+/**
+ * Allowlists for diagram SVGs. Names are real SVG attribute / CSS property
+ * names (kebab-case), not hast property names.
+ */
+
+export const ALLOWED_ELEMENTS = new Set([
+  "svg",
+  "g",
+  "defs",
+  "symbol",
+  "use",
+  "title",
+  "desc",
+  "path",
+  "rect",
+  "circle",
+  "ellipse",
+  "line",
+  "polyline",
+  "polygon",
+  "text",
+  "tspan",
+  "textPath",
+  "linearGradient",
+  "radialGradient",
+  "stop",
+  "clipPath",
+  "mask",
+  "marker",
+  "pattern",
+  "filter",
+  "feBlend",
+  "feColorMatrix",
+  "feComposite",
+  "feDropShadow",
+  "feFlood",
+  "feGaussianBlur",
+  "feMerge",
+  "feMergeNode",
+  "feMorphology",
+  "feOffset",
+]);
+
+/**
+ * Elements dropped without reporting an issue: editor noise that carries no
+ * rendering or script semantics.
+ */
+export const SILENTLY_DROPPED_ELEMENTS = new Set(["metadata"]);
+
+/** CSS properties allowed both as presentation attributes and in `style`. */
+export const ALLOWED_PRESENTATION = new Set([
+  "alignment-baseline",
+  "clip-path",
+  "clip-rule",
+  "color",
+  "display",
+  "dominant-baseline",
+  "fill",
+  "fill-opacity",
+  "fill-rule",
+  "filter",
+  "flood-color",
+  "flood-opacity",
+  "font-family",
+  "font-size",
+  "font-style",
+  "font-variant",
+  "font-weight",
+  "letter-spacing",
+  "marker-end",
+  "marker-mid",
+  "marker-start",
+  "mask",
+  "opacity",
+  "paint-order",
+  "shape-rendering",
+  "stop-color",
+  "stop-opacity",
+  "stroke",
+  "stroke-dasharray",
+  "stroke-dashoffset",
+  "stroke-linecap",
+  "stroke-linejoin",
+  "stroke-miterlimit",
+  "stroke-opacity",
+  "stroke-width",
+  "text-anchor",
+  "text-decoration",
+  "text-rendering",
+  "vector-effect",
+  "visibility",
+  "word-spacing",
+  "writing-mode",
+]);
+
+export const ALLOWED_ATTRIBUTES = new Set([
+  ...ALLOWED_PRESENTATION,
+  "id",
+  "style",
+  "transform",
+  "href",
+  "xlink:href",
+  "lang",
+  "xml:space",
+  // geometry
+  "viewBox",
+  "preserveAspectRatio",
+  "x",
+  "y",
+  "x1",
+  "y1",
+  "x2",
+  "y2",
+  "cx",
+  "cy",
+  "r",
+  "rx",
+  "ry",
+  "fx",
+  "fy",
+  "fr",
+  "width",
+  "height",
+  "d",
+  "points",
+  "pathLength",
+  // text
+  "dx",
+  "dy",
+  "rotate",
+  "textLength",
+  "lengthAdjust",
+  "startOffset",
+  "method",
+  "spacing",
+  "side",
+  // paint servers / containers
+  "offset",
+  "gradientUnits",
+  "gradientTransform",
+  "spreadMethod",
+  "clipPathUnits",
+  "maskUnits",
+  "maskContentUnits",
+  "markerUnits",
+  "markerWidth",
+  "markerHeight",
+  "refX",
+  "refY",
+  "orient",
+  "patternUnits",
+  "patternContentUnits",
+  "patternTransform",
+  // filters
+  "filterUnits",
+  "primitiveUnits",
+  "in",
+  "in2",
+  "result",
+  "mode",
+  "operator",
+  "k1",
+  "k2",
+  "k3",
+  "k4",
+  "type",
+  "values",
+  "stdDeviation",
+  "edgeMode",
+  "radius",
+]);
+
+/**
+ * Attributes dropped without reporting an issue. Namespace declarations are
+ * meaningless in inline SVG, and role / aria-* on the root are always
+ * overwritten from the Markdown alt text.
+ */
+export const SILENTLY_DROPPED_ATTRIBUTES = new Set([
+  "xmlns",
+  "xmlns:xlink",
+  "version",
+  "baseProfile",
+]);
+export const ROOT_MANAGED_ATTRIBUTES = new Set([
+  "role",
+  "aria-label",
+  "aria-labelledby",
+  "aria-describedby",
+  "aria-hidden",
+]);
+
+export const FRAGMENT_ID = /^[A-Za-z_][\w.-]*$/;
+export const HREF_FRAGMENT = /^#[A-Za-z_][\w.-]*$/;
