@@ -78,6 +78,11 @@
       <span class="flex items-center gap-1">
         <Clock class="size-4" />{data.readingMinutes} min read
       </span>
+      {#if !data.metadata.published}
+        <span class="border-border rounded-full border px-2 text-xs"
+          >unpublished</span
+        >
+      {/if}
     </div>
     {#if data.metadata.tags.length > 0}
       <div class="mt-3 flex flex-wrap justify-center gap-2">

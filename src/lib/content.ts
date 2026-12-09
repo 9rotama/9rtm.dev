@@ -134,6 +134,8 @@ export function getSelfNote(slug: string): SelfNoteDetail | null {
   const notes = getParsedNotes();
   const note = notes.get(slug);
   if (!note) return null;
+  // Unpublished notes (drafts, test articles) are only reachable in dev.
+  if (!note.metadata.published && !import.meta.env.DEV) return null;
 
   const readingMinutes = estimateReadingMinutes(note.raw);
   const description = extractExcerpt(note.raw, 120);
