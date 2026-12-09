@@ -5,9 +5,11 @@
 
   interface Props {
     hovered?: boolean;
+    /** モデルの読み込みが完了し、登場アニメーションを開始したときに呼ばれる */
+    onappear?: () => void;
   }
 
-  const { hovered = false }: Props = $props();
+  const { hovered = false, onappear }: Props = $props();
 
   const basePos = { x: 0, y: -0.5, z: 0 };
   const floatAmplitude = 0.15;
@@ -19,6 +21,28 @@
 
   const gltf = useGltf("/models/mascot.glb");
   const { actions } = useGltfAnimations(gltf);
+
+  // 登場アニメーション: 画面上部の外から落ちてきて、少し下に沈んでから定常位置に戻る
+  const ENTER_OFFSET_Y = 8;
+  const enterAnim = { y: ENTER_OFFSET_Y };
+  let enterOffsetY = $state(ENTER_OFFSET_Y);
+  let entered = false;
+
+  $effect(() => {
+    if (!$gltf || entered) return;
+    entered = true;
+    onappear?.();
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      enterAnim.y = 0;
+      return;
+    }
+    animate(enterAnim, {
+      y: 0,
+      duration: 850,
+      ease: eases.outBack(1.4),
+    });
+  });
 
   $effect(() => {
     if ($actions) {
@@ -43,6 +67,7 @@
 
   useTask((delta) => {
     time = (time + delta) % TIME_CYCLE;
+    enterOffsetY = enterAnim.y;
 
     if ($gltf) {
       const tailRoot = $gltf.nodes["tail_root"];
@@ -66,7 +91,7 @@
   });
 
   const floatY = $derived(
-    basePos.y + Math.sin(time * floatSpeed) * floatAmplitude,
+    basePos.y + enterOffsetY + Math.sin(time * floatSpeed) * floatAmplitude,
   );
   const rotX = $derived(Math.sin(time * 0.4) * 0.08);
   const rotY = $derived(Math.sin(time * 0.3) * 0.35);

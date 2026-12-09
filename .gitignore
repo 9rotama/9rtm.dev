@@ -8,6 +8,7 @@ node_modules
 /.svelte-kit
 /build
 /.lighthouseci
+/.lighthouse-analysis
 /static/link-previews
 /storybook-static
 

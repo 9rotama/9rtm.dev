@@ -15,8 +15,28 @@ on:
       - "wrangler.jsonc"
       - "lighthouserc.cjs"
       - "scripts/agent-adapter.ts"
-      - "scripts/write-lighthouse-summary.ts"
+      - "scripts/lighthouse/**"
       - ".github/workflows/lighthouse.yml"
+  # Mainline runs are the baseline that PR runs are compared against.
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "static/**"
+      - "contents/**"
+      - "_headers"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "svelte-preprocess.js"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - "wrangler.jsonc"
+      - "lighthouserc.cjs"
+      - "scripts/agent-adapter.ts"
+      - "scripts/lighthouse/**"
+      - ".github/workflows/lighthouse.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,7 +45,8 @@ jobs:
   lighthouse:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      # Needed to append measurement records to the lighthouse-data branch.
+      contents: write
       issues: write
       pull-requests: write
     env:
@@ -47,10 +68,55 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build
-        run: pnpm build
+        id: build
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_DIR: ${{ runner.temp }}/base
+        run: |
+          pnpm build &
+          head_pid=$!
+          # Runner CPU speed varies between jobs enough to move / by ~10 points,
+          # so PRs also build the base here and measure it on the same runner.
+          # It builds alongside the head to keep the job about as long as before.
+          if [ -n "$BASE_SHA" ]; then
+            (
+              git fetch --quiet --depth=1 origin "$BASE_SHA" &&
+                git worktree add --quiet --detach "$BASE_DIR" FETCH_HEAD &&
+                cd "$BASE_DIR" &&
+                pnpm install --frozen-lockfile &&
+                PUBLIC_BASE_URL=http://127.0.0.1:4174 pnpm build
+            ) > "$RUNNER_TEMP/base-build.log" 2>&1 &
+            base_pid=$!
+          fi
+          wait "$head_pid"
+          if [ -n "$BASE_SHA" ]; then
+            if wait "$base_pid"; then
+              echo "base_dir=$BASE_DIR" >> "$GITHUB_OUTPUT"
+            else
+              cat "$RUNNER_TEMP/base-build.log"
+              echo "::warning title=Lighthouse base build failed::Comparing with the recorded main run instead."
+            fi
+          fi
 
       - name: Measure Lighthouse
+        env:
+          # The main commit the change is judged against; push events have no PR base.
+          LIGHTHOUSE_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE_DIR: ${{ steps.build.outputs.base_dir }}
         run: |
+          # Only / runs the 3D scene whose cost swings with the runner CPU;
+          # the other pages barely move, so the base measures / alone.
+          if [ -n "$BASE_DIR" ]; then
+            if (cd "$BASE_DIR" && "$GITHUB_WORKSPACE/node_modules/.bin/lhci" collect \
+              --config="$GITHUB_WORKSPACE/lighthouserc.cjs" \
+              --url=http://127.0.0.1:4174/ \
+              --startServerCommand="pnpm exec wrangler dev --ip 127.0.0.1 --port 4174" \
+              --startServerReadyTimeout=60000); then
+              export LIGHTHOUSE_BASE_REPORTS="$BASE_DIR/.lighthouseci"
+            else
+              echo "::warning title=Lighthouse base measurement failed::Comparing with the recorded main run instead."
+            fi
+          fi
           pnpm preview:ci > /tmp/wrangler-preview.log 2>&1 &
           preview_pid=$!
           trap 'kill "$preview_pid"' EXIT
@@ -76,9 +142,45 @@ jobs:
           include-hidden-files: true
           retention-days: 14
 
+      - name: Record Lighthouse history
+        if: >-
+          success() &&
+          (github.event_name != 'pull_request' ||
+          github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          LIGHTHOUSE_BRANCH: ${{ github.head_ref || github.ref_name }}
+          LIGHTHOUSE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          LIGHTHOUSE_PR_NUMBER: ${{ github.event.pull_request.number }}
+          LIGHTHOUSE_PR_TITLE: ${{ github.event.pull_request.title }}
+          LIGHTHOUSE_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          data_branch=lighthouse-data
+          data_dir="$RUNNER_TEMP/$data_branch"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin "$data_branch" > /dev/null; then
+            git fetch --quiet origin "$data_branch"
+            git worktree add --detach "$data_dir" FETCH_HEAD
+          else
+            git worktree add --orphan -b "$data_branch" "$data_dir"
+          fi
+          record="$(node scripts/lighthouse/record.ts "$data_dir/records")"
+          git -C "$data_dir" add records
+          git -C "$data_dir" commit --quiet -m "Record Lighthouse run $GITHUB_RUN_ID ($LIGHTHOUSE_BRANCH)"
+          # Each run adds its own file, so rebasing onto a concurrent run never conflicts.
+          for attempt in {1..5}; do
+            if git -C "$data_dir" push --quiet origin "HEAD:refs/heads/$data_branch"; then
+              echo "Recorded $(basename "$record")"
+              exit 0
+            fi
+            git -C "$data_dir" pull --quiet --rebase origin "$data_branch"
+          done
+          exit 1
+
       - name: Comment Lighthouse report
         if: >-
           success() &&
+          github.event_name == 'pull_request' &&
           github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}

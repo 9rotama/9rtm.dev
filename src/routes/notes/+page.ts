@@ -9,7 +9,7 @@ export const load: PageLoad = async () => {
 
   const notes = [
     ...selfRes.data.notes
-      .filter((note) => note.published)
+      .filter((note) => note.published || import.meta.env.DEV)
       .map(
         (note) =>
           ({
@@ -21,6 +21,7 @@ export const load: PageLoad = async () => {
             platform: "self",
             tags: note.tags,
             excerpt: note.excerpt,
+            unpublished: !note.published,
           }) satisfies Note,
       ),
   ];
