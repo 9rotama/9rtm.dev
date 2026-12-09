@@ -52,6 +52,10 @@
       <span class="flex items-center gap-1">
         <Upload class="size-3" />{formatDate(data.publishedAt, "MMM dd, yyyy")}
       </span>
+      {#if data.unpublished}
+        <span class="border-border rounded-full border px-1.5">unpublished</span
+        >
+      {/if}
       <span class="size-4">
         {#if data.platform === "zenn"}
           <Zenn />

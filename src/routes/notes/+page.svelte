@@ -9,6 +9,10 @@
   import Tag from "./_components/tag.svelte";
   import Mascot from "./_components/mascot.svelte";
   import { onMount, tick } from "svelte";
+  import {
+    setUnpublishedVisible,
+    unpublishedPreview,
+  } from "./_lib/unpublished-preview.svelte";
 
   let { data }: PageProps = $props();
 
@@ -30,9 +34,23 @@
     filterReady ? page.url.searchParams.get("tag") : null,
   );
 
+  // Dev only: /notes?unpublished=1 shows unpublished notes, =0 hides them.
+  // The choice is remembered so links back to /notes keep it.
+  $effect(() => {
+    if (!import.meta.env.DEV) return;
+    const param = page.url.searchParams.get("unpublished");
+    if (param === "1" || param === "0") setUnpublishedVisible(param === "1");
+  });
+
+  const visibleNotes = $derived(
+    data.notes.filter(
+      (note) => !note.unpublished || unpublishedPreview.visible,
+    ),
+  );
+
   const allTags = $derived.by(() => {
     const tagSet = new Set<string>();
-    for (const note of data.notes) {
+    for (const note of visibleNotes) {
       for (const tag of note.tags) {
         tagSet.add(tag);
       }
@@ -41,8 +59,8 @@
   });
 
   const filteredNotes = $derived.by(() => {
-    if (!selectedTag) return data.notes;
-    return data.notes.filter((note) => note.tags.includes(selectedTag));
+    if (!selectedTag) return visibleNotes;
+    return visibleNotes.filter((note) => note.tags.includes(selectedTag));
   });
 
   onMount(async () => {

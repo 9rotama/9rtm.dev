@@ -7,4 +7,6 @@ export type Note = {
   platform: "zenn" | "self";
   tags: string[];
   excerpt?: string;
+  /** Only set in dev, where unpublished notes can be previewed. */
+  unpublished?: boolean;
 };
