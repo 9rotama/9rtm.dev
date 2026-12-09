@@ -1,12 +1,11 @@
 import { render } from "pele";
 import { addPieLabelPills } from "./pie-label-pills.ts";
+import { readSiteFontStack } from "./site-fonts.ts";
 
-// Keep in sync with --font-body in src/app.css. render() only uses this to
-// estimate label widths, so the visible font still comes from --pele-font.
-export const MERMAID_FONT_FAMILY =
-  '"Mona Sans", "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif';
-export const MERMAID_FONT_FAMILY_MONO =
-  '"Mona Sans Mono", Consolas, "Courier New", Courier, Monaco, monospace';
+// render() only uses these to estimate label widths; the visible font still
+// comes from --pele-font, which points at the same variables.
+const FONT_FAMILY = readSiteFontStack("font-body");
+const FONT_FAMILY_MONO = readSiteFontStack("font-code");
 
 /**
  * Inner width of the diagram figure in an article: max-w-2xl (672px) minus
@@ -15,11 +14,6 @@ export const MERMAID_FONT_FAMILY_MONO =
 export const WIDE_MAX_WIDTH = 606;
 /** Same figure on a 360px-wide phone. */
 export const NARROW_MAX_WIDTH = 294;
-/**
- * Container width below which the narrow render is shown. Keep in sync with
- * the @container rule in mermaid-diagram.svelte.
- */
-export const NARROW_BREAKPOINT = 480;
 
 export interface DiagramRenders {
   wide: string;
@@ -31,8 +25,8 @@ function renderAt(code: string, maxWidth: number, idPrefix: string) {
   const result = render(code, {
     idPrefix,
     maxWidth,
-    fontFamily: MERMAID_FONT_FAMILY,
-    fontFamilyMono: MERMAID_FONT_FAMILY_MONO,
+    fontFamily: FONT_FAMILY,
+    fontFamilyMono: FONT_FAMILY_MONO,
   });
   return { width: result.width, svg: addPieLabelPills(result.svg) };
 }

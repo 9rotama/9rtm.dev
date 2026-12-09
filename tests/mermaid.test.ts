@@ -11,6 +11,7 @@ import {
   NARROW_MAX_WIDTH,
   WIDE_MAX_WIDTH,
 } from "../src/lib/mermaid/render-diagram.ts";
+import { readSiteFontStack } from "../src/lib/mermaid/site-fonts.ts";
 
 const renderMermaidSvg = (code: string) => renderMermaidDiagram(code).wide;
 
@@ -73,10 +74,12 @@ it("gives each diagram its own id prefix even for identical sources", () => {
   expect(ids[0]).not.toBe(ids[1]);
 });
 
-it("measures labels with the site body font and leaves colors to CSS variables", () => {
+it("measures labels with the exact --font-body stack from app.css and leaves colors to CSS variables", () => {
   const svg = renderMermaidSvg("flowchart LR\n  A --> B");
+  const fontBody = readSiteFontStack("font-body").replaceAll('"', "&quot;");
 
-  expect(svg).toContain("var(--pele-font,&quot;Mona Sans&quot;");
+  expect(fontBody).toContain("Mona Sans");
+  expect(svg).toContain(`var(--pele-font,${fontBody})`);
   expect(svg).toContain("var(--pele-bg,");
 });
 
