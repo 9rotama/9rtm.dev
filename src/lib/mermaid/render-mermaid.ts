@@ -1,14 +1,11 @@
 import { createHash } from "node:crypto";
 import { escapeSvelte } from "mdsvex";
-import { PeleError, render } from "pele";
-import { addPieLabelPills } from "./pie-label-pills.ts";
-
-// Keep in sync with --font-body in src/app.css. render() only uses this to
-// estimate label widths, so the visible font still comes from --pele-font.
-export const MERMAID_FONT_FAMILY =
-  '"Mona Sans", "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif';
-export const MERMAID_FONT_FAMILY_MONO =
-  '"Mona Sans Mono", Consolas, "Courier New", Courier, Monaco, monospace';
+import { PeleError } from "pele";
+import {
+  type DiagramRenders,
+  diagramHtml,
+  renderDiagram,
+} from "./render-diagram.ts";
 
 const seenPrefixes = new Map<string, number>();
 
@@ -35,14 +32,9 @@ export class MermaidRenderError extends Error {
   }
 }
 
-export function renderMermaidSvg(code: string): string {
+export function renderMermaidDiagram(code: string): DiagramRenders {
   try {
-    const { svg } = render(code, {
-      idPrefix: createIdPrefix(code),
-      fontFamily: MERMAID_FONT_FAMILY,
-      fontFamilyMono: MERMAID_FONT_FAMILY_MONO,
-    });
-    return addPieLabelPills(svg);
+    return renderDiagram(code, createIdPrefix(code));
   } catch (error) {
     if (error instanceof PeleError) {
       throw new MermaidRenderError(code, error);
@@ -55,6 +47,8 @@ export function renderMermaidSvg(code: string): string {
 export function renderMermaidMarkup(code: string): string {
   // escapeSvelte only rewrites "\t", "\r", "\n"; any other backslash would be
   // swallowed by the template literal below.
-  const svg = escapeSvelte(renderMermaidSvg(code).replace(/\\/g, "&#92;"));
-  return `<Components.MermaidDiagram>{@html \`${svg}\`}</Components.MermaidDiagram>`;
+  const html = escapeSvelte(
+    diagramHtml(renderMermaidDiagram(code)).replace(/\\/g, "&#92;"),
+  );
+  return `<Components.MermaidDiagram>{@html \`${html}\`}</Components.MermaidDiagram>`;
 }

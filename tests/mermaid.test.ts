@@ -5,8 +5,16 @@ import { expect, it } from "vitest";
 import {
   MermaidRenderError,
   renderMermaidMarkup,
-  renderMermaidSvg,
+  renderMermaidDiagram,
 } from "../src/lib/mermaid/render-mermaid.ts";
+import {
+  NARROW_MAX_WIDTH,
+  WIDE_MAX_WIDTH,
+} from "../src/lib/mermaid/render-diagram.ts";
+
+const renderMermaidSvg = (code: string) => renderMermaidDiagram(code).wide;
+
+const svgWidth = (svg: string) => Number(svg.match(/ width="([\d.]+)"/)?.[1]);
 
 async function renderMarkdownToHtml(markdown: string): Promise<string> {
   const compiled = await compileMdsvex(markdown, {
@@ -95,4 +103,23 @@ it("puts a pill behind each in-slice pie label but not behind outside labels", (
   );
   expect(outside).toBeDefined();
   expect(outside).not.toContain("mermaid-slice-label-pill");
+});
+
+it("lays diagrams out to fit the article column instead of shrinking them", () => {
+  const flowchart = renderMermaidDiagram(
+    "flowchart LR\n  A[記事のMarkdown] --> B{判定} --> C[pele render] --> D[(SVG)] --> E([ページに埋め込み])",
+  );
+  const chart = renderMermaidDiagram(
+    'xychart\n  x-axis ["1月", "2月", "3月"]\n  bar [1, 3, 2]',
+  );
+
+  expect(svgWidth(flowchart.wide)).toBeLessThanOrEqual(WIDE_MAX_WIDTH);
+  expect(svgWidth(chart.wide)).toBeLessThanOrEqual(WIDE_MAX_WIDTH);
+  expect(svgWidth(chart.narrow ?? "")).toBeLessThanOrEqual(NARROW_MAX_WIDTH);
+});
+
+it("renders a single layout when the diagram already fits on phones", () => {
+  const { narrow } = renderMermaidDiagram("flowchart TB\n  A --> B");
+
+  expect(narrow).toBeUndefined();
 });

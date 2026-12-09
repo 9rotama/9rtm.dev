@@ -32,6 +32,23 @@
 </figure>
 
 <style>
+  /* Wide diagrams ship a second layout for phones (see render-diagram.ts).
+     480px matches NARROW_BREAKPOINT there; @container cannot read a var(). */
+  .mermaid-diagram {
+    container-type: inline-size;
+  }
+  .mermaid-diagram :global(.mermaid-narrow) {
+    display: none;
+  }
+  @container (width < 480px) {
+    .mermaid-diagram :global(.mermaid-wide) {
+      display: none;
+    }
+    .mermaid-diagram :global(.mermaid-narrow) {
+      display: block;
+    }
+  }
+
   /* The SVG is static markup from pele, so colors follow the site theme
      through inherited custom properties instead of re-rendering. */
   .mermaid-diagram {

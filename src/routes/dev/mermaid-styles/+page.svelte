@@ -1,10 +1,9 @@
 <script lang="ts">
-  import { render } from "pele";
-  import { addPieLabelPills } from "../../../lib/mermaid/pie-label-pills.ts";
+  import {
+    diagramHtml,
+    renderDiagram,
+  } from "../../../lib/mermaid/render-diagram.ts";
   import MermaidDiagram from "../../../components/mdsvex/mermaid-diagram.svelte";
-
-  const fontFamily =
-    '"Mona Sans", "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif';
 
   const sources = {
     flowchart: `flowchart LR
@@ -47,13 +46,11 @@
 
   const rendered = Object.entries(sources).map(([name, source]) => ({
     name,
-    svg: addPieLabelPills(
-      render(source, { idPrefix: `preview-${name}`, fontFamily }).svg,
-    ),
+    svg: diagramHtml(renderDiagram(source, `preview-${name}`)),
   }));
 </script>
 
-<div class="mx-auto max-w-3xl px-6 pt-10 pb-32">
+<div class="pt-10 pb-32">
   <h1 class="mb-2 text-xl font-bold">mermaid style preview</h1>
   <p class="text-muted mb-6 text-sm">
     一時的な確認ページ（dev のみ）。ライト/ダークは下のナビのボタンで切り替え。
