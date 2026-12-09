@@ -6,7 +6,7 @@ published: false
 tags: [test]
 ---
 
-mermaid コードブロックの表示確認用の記事。`published: false` なので本番には出ない。dev サーバーでは notes 一覧の「unpublished の記事を表示」で一覧に出せる。
+mermaid コードブロックの表示確認用の記事。`published: false` なので本番には出ない。dev サーバーでは `/notes?unpublished=1` を開くと一覧に出る（`?unpublished=0` で戻す）。
 
 ## flowchart
 

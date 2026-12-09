@@ -34,6 +34,14 @@
     filterReady ? page.url.searchParams.get("tag") : null,
   );
 
+  // Dev only: /notes?unpublished=1 shows unpublished notes, =0 hides them.
+  // The choice is remembered so links back to /notes keep it.
+  $effect(() => {
+    if (!import.meta.env.DEV) return;
+    const param = page.url.searchParams.get("unpublished");
+    if (param === "1" || param === "0") setUnpublishedVisible(param === "1");
+  });
+
   const visibleNotes = $derived(
     data.notes.filter(
       (note) => !note.unpublished || unpublishedPreview.visible,
@@ -105,17 +113,6 @@
         </button>
       {/each}
     </div>
-
-    {#if import.meta.env.DEV}
-      <label class="text-muted mt-6 flex items-center gap-2 text-xs">
-        <input
-          type="checkbox"
-          checked={unpublishedPreview.visible}
-          onchange={(e) => setUnpublishedVisible(e.currentTarget.checked)}
-        />
-        unpublished の記事を表示（dev のみ）
-      </label>
-    {/if}
 
     <div class="mt-16 flex w-full flex-col">
       {#each filteredNotes as note (note.slug)}
