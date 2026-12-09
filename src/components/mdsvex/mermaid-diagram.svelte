@@ -32,7 +32,8 @@
 </figure>
 
 <style>
-  /* Wide diagrams ship a second layout for phones (see render-diagram.ts). */
+  /* Wide diagrams ship a second layout for phones (see render-diagram.ts).
+     480px matches NARROW_BREAKPOINT there; @container cannot read a var(). */
   .mermaid-diagram {
     container-type: inline-size;
   }
