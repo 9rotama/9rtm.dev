@@ -68,13 +68,55 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build
-        run: pnpm build
+        id: build
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_DIR: ${{ runner.temp }}/base
+        run: |
+          pnpm build &
+          head_pid=$!
+          # Runner CPU speed varies between jobs enough to move / by ~10 points,
+          # so PRs also build the base here and measure it on the same runner.
+          # It builds alongside the head to keep the job about as long as before.
+          if [ -n "$BASE_SHA" ]; then
+            (
+              git fetch --quiet --depth=1 origin "$BASE_SHA" &&
+                git worktree add --quiet --detach "$BASE_DIR" FETCH_HEAD &&
+                cd "$BASE_DIR" &&
+                pnpm install --frozen-lockfile &&
+                PUBLIC_BASE_URL=http://127.0.0.1:4174 pnpm build
+            ) > "$RUNNER_TEMP/base-build.log" 2>&1 &
+            base_pid=$!
+          fi
+          wait "$head_pid"
+          if [ -n "$BASE_SHA" ]; then
+            if wait "$base_pid"; then
+              echo "base_dir=$BASE_DIR" >> "$GITHUB_OUTPUT"
+            else
+              cat "$RUNNER_TEMP/base-build.log"
+              echo "::warning title=Lighthouse base build failed::Comparing with the recorded main run instead."
+            fi
+          fi
 
       - name: Measure Lighthouse
         env:
           # The main commit the change is judged against; push events have no PR base.
           LIGHTHOUSE_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE_DIR: ${{ steps.build.outputs.base_dir }}
         run: |
+          # Only / runs the 3D scene whose cost swings with the runner CPU;
+          # the other pages barely move, so the base measures / alone.
+          if [ -n "$BASE_DIR" ]; then
+            if (cd "$BASE_DIR" && "$GITHUB_WORKSPACE/node_modules/.bin/lhci" collect \
+              --config="$GITHUB_WORKSPACE/lighthouserc.cjs" \
+              --url=http://127.0.0.1:4174/ \
+              --startServerCommand="pnpm exec wrangler dev --ip 127.0.0.1 --port 4174" \
+              --startServerReadyTimeout=60000); then
+              export LIGHTHOUSE_BASE_REPORTS="$BASE_DIR/.lighthouseci"
+            else
+              echo "::warning title=Lighthouse base measurement failed::Comparing with the recorded main run instead."
+            fi
+          fi
           pnpm preview:ci > /tmp/wrangler-preview.log 2>&1 &
           preview_pid=$!
           trap 'kill "$preview_pid"' EXIT

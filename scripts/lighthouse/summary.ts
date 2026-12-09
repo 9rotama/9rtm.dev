@@ -6,6 +6,8 @@ import { renderSummary } from "./lib/summary.ts";
 
 const reportsDirectory = ".lighthouseci";
 const baseSha = process.env.LIGHTHOUSE_BASE_SHA || undefined;
+// Set when the workflow also measured the PR base on this runner.
+const baseReportsDirectory = process.env.LIGHTHOUSE_BASE_REPORTS || undefined;
 
 async function loadBaseline(): Promise<LighthouseRecord | undefined> {
   try {
@@ -24,9 +26,13 @@ async function loadBaseline(): Promise<LighthouseRecord | undefined> {
 }
 
 const pages = summarizePages(await loadReports(reportsDirectory));
+const sameJobBase = baseReportsDirectory
+  ? summarizePages(await loadReports(baseReportsDirectory))
+  : [];
 const { markdown, warnings } = renderSummary(pages, {
   baseline: await loadBaseline(),
   baseSha,
+  sameJobBase,
 });
 
 if (process.env.GITHUB_STEP_SUMMARY) {

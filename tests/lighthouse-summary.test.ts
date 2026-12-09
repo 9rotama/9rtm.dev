@@ -115,3 +115,26 @@ it("warns about values outside the provisional targets", () => {
     "/: lcp is outside the target (2500).",
   ]);
 });
+
+it("compares pages measured on the PR base in the same job against that run, not the stored main run", () => {
+  const { markdown } = renderSummary(
+    [
+      page({ performance: 74 }),
+      { ...page({ performance: 90 }), path: "/notes" },
+    ],
+    {
+      baseline: record("abcdef0123", "push", "main", [
+        page({ performance: 66 }),
+        { ...page({ performance: 93 }), path: "/notes" },
+      ]),
+      baseSha: "abcdef0123",
+      sameJobBase: [page({ performance: 76 })],
+    },
+  );
+
+  expect(row(markdown, "Scores")).toContain("| 74 (🔴 −2) |");
+  expect(markdown).toContain("| /notes | 90 (🔴 −3) |");
+  expect(markdown).toContain(
+    "/ is compared with the base `abcdef0` measured in this same job",
+  );
+});
