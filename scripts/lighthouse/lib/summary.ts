@@ -81,12 +81,24 @@ function baselineNote(
   return `Changes are against main at ${run} (🟢 better, 🔴 worse; changes under 1% are omitted).${fallback}`;
 }
 
+function sameJobNote(sameJobBase: PageSummary[], baseSha?: string) {
+  if (sameJobBase.length === 0) return "";
+  const paths = sameJobBase.map((page) => page.path).join(", ");
+  const base = baseSha ? ` \`${baseSha.slice(0, 7)}\`` : "";
+  return ` ${paths} is compared with the base${base} measured in this same job, because runner CPU speed differs between jobs.`;
+}
+
 export function renderSummary(
   pages: PageSummary[],
-  options: { baseline?: LighthouseRecord; baseSha?: string } = {},
+  options: {
+    baseline?: LighthouseRecord;
+    baseSha?: string;
+    sameJobBase?: PageSummary[];
+  } = {},
 ) {
-  const { baseline, baseSha } = options;
+  const { baseline, baseSha, sameJobBase = [] } = options;
   const basePage = (page: PageSummary) =>
+    sameJobBase.find((candidate) => candidate.path === page.path) ??
     baseline?.pages.find((candidate) => candidate.path === page.path);
 
   const scoresTable = [
@@ -160,7 +172,7 @@ export function renderSummary(
       ),
   ]);
 
-  const markdown = `## Lighthouse (mobile, median of 3 runs)\n\n${baselineNote(baseline, baseSha)}\n\n### Scores\n\n${scoresTable}\n\n### Performance metrics\n\n${metricsTable}\n\n### Failed audits\n\n${failedAuditsSection}\n\n${
+  const markdown = `## Lighthouse (mobile, median of 3 runs)\n\n${baselineNote(baseline, baseSha)}${sameJobNote(sameJobBase, baseSha)}\n\n### Scores\n\n${scoresTable}\n\n### Performance metrics\n\n${metricsTable}\n\n### Failed audits\n\n${failedAuditsSection}\n\n${
     warnings.length === 0
       ? "All provisional targets were met."
       : `> [!WARNING]\n> ${warnings.join("\n> ")}`
