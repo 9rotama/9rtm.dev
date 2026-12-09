@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import {
-  isUnpublishedNote,
+  isPublishedNote,
   loadUnpublishedNoteStub,
   UNPUBLISHED_NOTE_STUB,
 } from "../src/lib/unpublished-notes/vite-plugin.ts";
@@ -17,29 +17,43 @@ published: false
 const published = draft.replace("published: false", "published: true");
 const reader = (source: string) => async () => source;
 
-it("detects published: false in the frontmatter only", () => {
-  expect(isUnpublishedNote(draft)).toBe(true);
-  expect(isUnpublishedNote(published)).toBe(false);
-  expect(isUnpublishedNote("本文に published: false と書いただけ")).toBe(false);
+it("treats a note as published only when its frontmatter says published: true", async () => {
+  expect(await isPublishedNote(published)).toBe(true);
+  expect(await isPublishedNote(draft)).toBe(false);
 });
 
-it("treats any YAML spelling of published: false as unpublished", () => {
+it("reads published: false however the YAML spells it", async () => {
   for (const line of [
     "published: false # not ready",
     "published:   false",
     "published: False",
     'published: !!bool "false"',
+    'published: "false"',
   ]) {
-    expect(isUnpublishedNote(draft.replace("published: false", line))).toBe(
-      true,
+    expect(await isPublishedNote(draft.replace("published: false", line))).toBe(
+      false,
     );
   }
 });
 
-it("does not treat a quoted 'false' string as unpublished", () => {
-  expect(
-    isUnpublishedNote(draft.replace("published: false", 'published: "false"')),
-  ).toBe(false);
+it("reads frontmatter the way mdsvex does: BOM, CRLF, leading blank line and padded closing fence", async () => {
+  for (const source of [
+    `\uFEFF${published}`,
+    published.replaceAll("\n", "\r\n"),
+    `\n${published}`,
+    published.replace("\n---\n\n", "\n--- \n\n"),
+  ]) {
+    expect(await isPublishedNote(source)).toBe(true);
+  }
+});
+
+it("does not treat a note whose frontmatter mdsvex cannot read as published", async () => {
+  expect(await isPublishedNote(published.replace(/^---\n/, "--- \n"))).toBe(
+    false,
+  );
+  expect(await isPublishedNote("本文に published: true と書いただけ")).toBe(
+    false,
+  );
 });
 
 it("replaces an unpublished note with a stub that carries none of its content", async () => {

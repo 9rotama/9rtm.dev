@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { load } from "js-yaml";
+import { compile } from "mdsvex";
 import type { Plugin } from "vite";
 
 const NOTE_FILE = /\/contents\/notes\/[^/]+\.md$/;
@@ -16,24 +16,20 @@ published: false
 ---
 `;
 
-export function isUnpublishedNote(source: string): boolean {
-  const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1];
-  if (frontmatter === undefined) return false;
-  // Matching the `published: false` text would miss valid YAML such as a
-  // trailing comment, letting a draft through. Read it the way mdsvex does
-  // (js-yaml's safe schema) so both agree on what counts as unpublished.
-  const data = load(frontmatter);
-  return (
-    typeof data === "object" &&
-    data !== null &&
-    "published" in data &&
-    data.published === false
-  );
+export async function isPublishedNote(source: string): Promise<boolean> {
+  // Not a regex plus a YAML parser: each rule copied from mdsvex (fences, BOM,
+  // leading blank lines, YAML spelling) is a place to drift from it, and any
+  // drift lets a draft through. Asking mdsvex itself keeps both in agreement.
+  const result = await compile(source, { highlight: false });
+  const fm = result?.data?.fm as { published?: unknown } | undefined;
+  // Not `published === false`: a note whose frontmatter mdsvex cannot read is
+  // never listed either, so it is excluded rather than shipped as plain text.
+  return fm?.published === true;
 }
 
 /**
- * Returns the replacement module for an unpublished note, or undefined when
- * the id is not a note or the note is published.
+ * Returns the replacement module for a note that is not published, or
+ * undefined when the id is not a note or the note is published.
  */
 export async function loadUnpublishedNoteStub(
   id: string,
@@ -41,7 +37,7 @@ export async function loadUnpublishedNoteStub(
 ): Promise<string | undefined> {
   const [file, query = ""] = id.split("?");
   if (!NOTE_FILE.test(file)) return undefined;
-  if (!isUnpublishedNote(await read(file))) return undefined;
+  if (await isPublishedNote(await read(file))) return undefined;
   return new URLSearchParams(query).has("raw")
     ? 'export default "";'
     : UNPUBLISHED_NOTE_STUB;
