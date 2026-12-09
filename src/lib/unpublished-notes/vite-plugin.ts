@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { load } from "js-yaml";
 import type { Plugin } from "vite";
 
 const NOTE_FILE = /\/contents\/notes\/[^/]+\.md$/;
@@ -17,8 +18,16 @@ published: false
 
 export function isUnpublishedNote(source: string): boolean {
   const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1];
+  if (frontmatter === undefined) return false;
+  // Matching the `published: false` text would miss valid YAML such as a
+  // trailing comment, letting a draft through. Read it the way mdsvex does
+  // (js-yaml's safe schema) so both agree on what counts as unpublished.
+  const data = load(frontmatter);
   return (
-    frontmatter !== undefined && /^published:\s*false\s*$/m.test(frontmatter)
+    typeof data === "object" &&
+    data !== null &&
+    "published" in data &&
+    data.published === false
   );
 }
 

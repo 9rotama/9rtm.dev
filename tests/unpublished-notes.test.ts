@@ -23,6 +23,25 @@ it("detects published: false in the frontmatter only", () => {
   expect(isUnpublishedNote("本文に published: false と書いただけ")).toBe(false);
 });
 
+it("treats any YAML spelling of published: false as unpublished", () => {
+  for (const line of [
+    "published: false # not ready",
+    "published:   false",
+    "published: False",
+    'published: !!bool "false"',
+  ]) {
+    expect(isUnpublishedNote(draft.replace("published: false", line))).toBe(
+      true,
+    );
+  }
+});
+
+it("does not treat a quoted 'false' string as unpublished", () => {
+  expect(
+    isUnpublishedNote(draft.replace("published: false", 'published: "false"')),
+  ).toBe(false);
+});
+
 it("replaces an unpublished note with a stub that carries none of its content", async () => {
   const stub = await loadUnpublishedNoteStub(
     "/repo/contents/notes/draft.md",
