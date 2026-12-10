@@ -88,15 +88,15 @@ export function createPublicMediaUrl(objectKey: string): string {
   return `${mediaConfig.publicBaseUrl}/${encodedKey}`;
 }
 
-export function createImageMarkdown(alt: string, url: string): string {
-  const safeAlt = alt
+export function createImageMarkdown(
+  alt: string | undefined,
+  url: string,
+): string {
+  const safeAlt = (alt ?? "")
     .trim()
     .replace(/\\/g, "\\\\")
     .replace(/\[/g, "\\[")
     .replace(/\]/g, "\\]");
-  if (!safeAlt) {
-    throw new Error("Image alt text is required.");
-  }
   return `![${safeAlt}](${url})`;
 }
 
