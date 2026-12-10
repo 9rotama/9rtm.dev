@@ -49,6 +49,7 @@ it("creates Markdown and video snippets for the public URL", () => {
     "https://media.9rtm.dev/notes/like-button/demo-abcdef123456.webm",
   );
   expect(createImageMarkdown("図 [1]", url)).toBe(`![図 \\[1\\]](${url})`);
+  expect(createImageMarkdown(undefined, url)).toBe(`![](${url})`);
   expect(createVideoHtml(url, 1020, 720)).toContain(
     `src="${url}"\n  width="1020"\n  height="720"`,
   );
@@ -127,7 +128,7 @@ it("does not print a successful snippet when Wrangler fails", async () => {
   ]);
 });
 
-it("requires image alt text and video dimensions", async () => {
+it("allows images without alt text but requires video dimensions", async () => {
   const cwd = await mkdtemp(path.join(os.tmpdir(), "9rtm-media-upload-args-"));
   const imagePath = path.join(cwd, "image.png");
   const videoPath = path.join(cwd, "capture.webm");
@@ -146,8 +147,8 @@ it("requires image alt text and video dimensions", async () => {
   };
 
   expect(await run(["--slug", "article", imagePath])).toMatchObject({
-    exitCode: 1,
-    errors: ["Image files require a non-empty --alt value."],
+    exitCode: 0,
+    errors: [],
   });
   expect(await run(["--slug", "article", videoPath])).toMatchObject({
     exitCode: 1,
