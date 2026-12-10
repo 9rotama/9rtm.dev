@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, utimes, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, utimes, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import os from "node:os";
@@ -18,7 +18,7 @@ afterEach(() => {
   server = undefined;
 });
 
-async function startGui() {
+async function startGui({ exitCode = 0 } = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), "9rtm-media-gui-"));
   const notes = path.join(root, "contents", "notes");
   await mkdir(notes, { recursive: true });
@@ -36,7 +36,7 @@ async function startGui() {
       token,
       uploadObject: async (options) => {
         uploads.push(options);
-        return 0;
+        return exitCode;
       },
     }),
   );
@@ -109,4 +109,19 @@ it("serves font files from static/fonts but nothing outside it", async () => {
   expect(await font.text()).toBe("font bytes");
   const outside = await fetch(`${base}/fonts/..%2F..%2Fpackage.json`);
   expect(outside.status).toBe(404);
+});
+
+it("removes the temporary copy after uploading, even when Wrangler fails", async () => {
+  const { base, uploads } = await startGui({ exitCode: 17 });
+  const response = await fetch(
+    `${base}/api/upload?slug=new-post&name=image.png`,
+    {
+      method: "POST",
+      headers: { "x-media-gui-token": token },
+      body: "image bytes",
+    },
+  );
+  expect(response.status).toBe(400);
+  expect(uploads).toHaveLength(1);
+  await expect(access(uploads[0].filePath)).rejects.toThrow();
 });

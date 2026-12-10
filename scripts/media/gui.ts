@@ -1,5 +1,12 @@
 import { randomBytes } from "node:crypto";
-import { mkdtemp, readFile, readdir, stat, writeFile } from "node:fs/promises";
+import {
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -93,26 +100,30 @@ async function handleUpload(
 
   // wrangler r2 object put はファイルパスしか受け取らないため、一時ファイルを経由する
   const directory = await mkdtemp(path.join(os.tmpdir(), "9rtm-media-gui-"));
-  const filePath = path.join(directory, fileName);
-  await writeFile(filePath, body);
+  try {
+    const filePath = path.join(directory, fileName);
+    await writeFile(filePath, body);
 
-  const objectKey = createMediaObjectKey(
-    slug,
-    filePath,
-    await sha256File(filePath),
-  );
-  const url = createPublicMediaUrl(objectKey);
-  const snippet = isVideo
-    ? createVideoHtml(url, width!, height!)
-    : createImageMarkdown(searchParams.get("alt") ?? undefined, url);
+    const objectKey = createMediaObjectKey(
+      slug,
+      filePath,
+      await sha256File(filePath),
+    );
+    const url = createPublicMediaUrl(objectKey);
+    const snippet = isVideo
+      ? createVideoHtml(url, width!, height!)
+      : createImageMarkdown(searchParams.get("alt") ?? undefined, url);
 
-  if (!dryRun) {
-    const exitCode = await uploadObject({ filePath, objectKey, mimeType });
-    if (exitCode !== 0) {
-      throw new Error(`Wrangler exited with code ${exitCode}.`);
+    if (!dryRun) {
+      const exitCode = await uploadObject({ filePath, objectKey, mimeType });
+      if (exitCode !== 0) {
+        throw new Error(`Wrangler exited with code ${exitCode}.`);
+      }
     }
+    return { url, snippet, dryRun };
+  } finally {
+    await rm(directory, { recursive: true, force: true });
   }
-  return { url, snippet, dryRun };
 }
 
 function sendJson(response: ServerResponse, status: number, body: unknown) {

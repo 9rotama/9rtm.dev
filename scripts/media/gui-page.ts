@@ -3,15 +3,18 @@ const styles = String.raw`
   font-family: "Mona Sans";
   src: url("/fonts/MonaSansVF-latin[wght].woff2") format("woff2");
   font-weight: 200 900;
+  font-display: swap;
 }
 @font-face {
   font-family: "Mona Sans Mono";
   src: url("/fonts/MonaSansMonoVF-wdth90-latin[wght].woff2") format("woff2");
   font-weight: 200 900;
+  font-display: swap;
 }
 @font-face {
   font-family: "Michroma";
   src: url("/fonts/michroma.ttf") format("truetype");
+  font-display: swap;
 }
 
 /* 配色は src/app.css のテーマ（hue 291）に合わせる */
