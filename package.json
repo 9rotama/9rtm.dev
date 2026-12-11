@@ -20,6 +20,7 @@
     "format": "prettier --write .",
     "lint": "eslint .",
     "media:upload": "node scripts/media-upload.ts",
+    "media:gui": "node scripts/media-gui.ts",
     "media:verify": "node scripts/media-verify.ts",
     "lighthouse": "lhci collect --config=./lighthouserc.cjs && node scripts/lighthouse/summary.ts",
     "lighthouse:analyze": "node scripts/lighthouse/analyze.ts",

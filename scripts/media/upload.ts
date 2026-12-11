@@ -110,9 +110,6 @@ export async function runMediaUpload(
     ) {
       throw new Error("Video files require both --width and --height.");
     }
-    if (!isVideo && !options.alt?.trim()) {
-      throw new Error("Image files require a non-empty --alt value.");
-    }
     if (
       !isVideo &&
       (options.width !== undefined || options.height !== undefined)
@@ -125,7 +122,7 @@ export async function runMediaUpload(
     const url = createPublicMediaUrl(objectKey);
     const snippet = isVideo
       ? createVideoHtml(url, options.width!, options.height!)
-      : createImageMarkdown(options.alt!, url);
+      : createImageMarkdown(options.alt, url);
 
     if (!options.dryRun) {
       const uploadObject = dependencies.uploadObject ?? uploadObjectToR2;
