@@ -335,6 +335,11 @@ html {
   @apply my-2;
 }
 
+/* 子リストの上下は子 li の my-2 と相殺させ、兄弟 li と同じ間隔にそろえる */
+.markdown li > :is(ul, ol) {
+  @apply my-0;
+}
+
 .markdown li::marker {
   @apply text-muted;
 }
