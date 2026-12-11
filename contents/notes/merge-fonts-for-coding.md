@@ -51,8 +51,7 @@ https://typeof.net/Iosevka/customizer
 1. **Kurogoma Gothic**: Iosevka + M PLUS 1 Code
 2. **Kurogoma Gothic S**: Iosevka + LINE Seed JP
 
-!(sじゃない方の画像)[]
-!(sの画像)[]
+![](https://media.9rtm.dev/notes/merge-fonts-for-coding/kurogoma-gothic-specimen-066e6a6e6426.png)
 
 バリアントはRegular/Bold/Italic/Bold Italicの4種だけ生成しています。
 
@@ -65,7 +64,7 @@ https://typeof.net/Iosevka/customizer
 
 グリフ自体も一部加工しており、丸数字(①❶)の拡大、全角スペースの可視化を行っています。
 
-![]()
+![](https://media.9rtm.dev/notes/merge-fonts-for-coding/kurogoma-gothic-circled-c20cd25191d4.png)
 
 具体は後述します。
 
