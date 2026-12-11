@@ -1,6 +1,8 @@
 <script lang="ts">
   import { PUBLIC_BASE_URL } from "$app/env/public";
-  import { ArrowLeft, Clock, Upload } from "@lucide/svelte";
+  import ArrowLeft from "@lucide/svelte/icons/arrow-left";
+  import Clock from "@lucide/svelte/icons/clock";
+  import Upload from "@lucide/svelte/icons/upload";
   import { formatDate } from "date-fns";
   import Tag from "../_components/tag.svelte";
   import type { PageProps } from "./$types";

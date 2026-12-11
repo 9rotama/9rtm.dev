@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Rss } from "@lucide/svelte";
+  import Rss from "@lucide/svelte/icons/rss";
 </script>
 
 <footer class="flex flex-col items-center gap-2 text-sm">

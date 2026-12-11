@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Link as LinkIcon } from "@lucide/svelte";
+  import LinkIcon from "@lucide/svelte/icons/link";
 
   type Props = {
     href: string;

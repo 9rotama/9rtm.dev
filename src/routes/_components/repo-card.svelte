@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ExternalLinkIcon } from "@lucide/svelte";
+  import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
   import type { Repo } from "../_lib/repos";
   import Github from "./icons/github.svelte";
 
