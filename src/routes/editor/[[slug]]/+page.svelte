@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { goto } from "$app/navigation";
+  import { beforeNavigate, goto } from "$app/navigation";
   import { isNoteChange, skipReload } from "#lib/note-editor/hmr.ts";
   import type { NoteFile, NoteSummary } from "#lib/note-editor/shared.ts";
   import { ExternalLink, FilePlus, RotateCw, Save } from "@lucide/svelte";
@@ -61,17 +61,23 @@
     notes = await listNotes();
   }
 
+  let loadGeneration = 0;
+
   async function open(slug: string | null) {
+    // 続けて記事を選ぶと読み込みが重なる。先に頼んだ方が遅れて届くと、後の記事を上書きしてしまう
+    const generation = ++loadGeneration;
     note = null;
     loadError = "";
     conflictSource = null;
     if (!slug) return;
     try {
       const loaded = await getNote(slug);
+      if (generation !== loadGeneration) return;
       source = savedSource = loaded.source;
       saveState = "saved";
       note = loaded;
     } catch (cause) {
+      if (generation !== loadGeneration) return;
       loadError = cause instanceof Error ? cause.message : String(cause);
     }
   }
@@ -166,23 +172,53 @@
     }
   }
 
-  /** Returns false when the switch was refused to keep unsaved work. */
-  async function switchTo(slug: string): Promise<boolean> {
+  /** Why leaving the current note now would lose work, or null when it is safe. */
+  function reasonToStay(): string | null {
     // アップロードの完了時は表示中のエディタへ差し込むので、切り替えると元の記事に目印が残る
     if (pendingUploads > 0) {
-      announce("アップロードが終わってから記事を切り替えてください");
-      return false;
+      return "アップロードが終わってから記事を切り替えてください";
     }
-    // 記事を切り替える前に、待っている自動保存を書き出す
-    await flush();
-    // flush は衝突や失敗でも例外を投げない。そのまま移ると open が未保存の編集を捨てる
+    // 移った先の open が本文を差し替えるので、書き出せていない編集は消える
     if (saveState !== "saved") {
-      announce("保存できていない変更があるため、記事を切り替えませんでした");
+      return "保存できていない変更があるため、記事を切り替えませんでした";
+    }
+    return null;
+  }
+
+  /** Returns false when the switch was refused to keep unsaved work. */
+  async function switchTo(slug: string): Promise<boolean> {
+    // 記事を切り替える前に、待っている自動保存を書き出す。flush は衝突や失敗でも例外を投げない
+    await flush();
+    const reason = reasonToStay();
+    if (reason) {
+      announce(reason);
       return false;
     }
     await goto(`/editor/${slug}`);
     return true;
   }
+
+  // ブラウザの戻る・進むは switchTo を通らないので、同じ確認をここでも行う
+  beforeNavigate((navigation) => {
+    // タブを閉じるなどページ自体を離れるときは beforeunload の確認に任せる
+    if (navigation.willUnload || !navigation.to) return;
+    if (saveState === "dirty" || saveState === "saving") {
+      // 自動保存を待っているだけなら、書き出してから同じ移動をやり直す
+      navigation.cancel();
+      const target = navigation.to.url;
+      void flush().then(() => {
+        const reason = reasonToStay();
+        if (reason) announce(reason);
+        else void goto(target);
+      });
+      return;
+    }
+    const reason = reasonToStay();
+    if (reason) {
+      navigation.cancel();
+      announce(reason);
+    }
+  });
 
   async function handleCreate(slug: string) {
     await createNote(slug);
