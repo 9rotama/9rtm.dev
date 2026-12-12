@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { NoteSummary } from "#lib/note-editor/shared.ts";
-  import { Check, ChevronsUpDown, NotebookText } from "@lucide/svelte";
+  import Check from "@lucide/svelte/icons/check";
+  import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
+  import NotebookText from "@lucide/svelte/icons/notebook-text";
   import { Select } from "bits-ui";
 
   type Props = {
