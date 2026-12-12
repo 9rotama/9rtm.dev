@@ -1,11 +1,13 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
+  import { isNoteChange, skipReload } from "#lib/note-editor/hmr.ts";
   import type { NoteFile, NoteSummary } from "#lib/note-editor/shared.ts";
   import { ExternalLink, FilePlus, RotateCw, Save } from "@lucide/svelte";
   import { Toolbar } from "bits-ui";
   import { onMount } from "svelte";
   import MarkdownEditor from "../_components/markdown-editor.svelte";
   import NewNoteDialog from "../_components/new-note-dialog.svelte";
+  import NotePreview from "../_components/note-preview.svelte";
   import NoteSelect from "../_components/note-select.svelte";
   import {
     createNote,
@@ -35,7 +37,7 @@
 
   let editor = $state<MarkdownEditor>();
   let dialog = $state<NewNoteDialog>();
-  let preview = $state<HTMLIFrameElement>();
+  let preview = $state<NotePreview>();
   let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
   let inFlight: Promise<void> | undefined;
 
@@ -178,7 +180,7 @@
   }
 
   function reloadPreview() {
-    preview?.contentWindow?.location.reload();
+    preview?.refresh();
   }
 
   $effect(() => {
@@ -186,15 +188,11 @@
   });
 
   if (import.meta.hot) {
-    // 記事の .md は content.ts から ?raw でも読まれていて HMR で受け止められず、
-    // 保存のたびに Vite が全ページへ full-reload を送る。プレビューの iframe は再読み込みでよいが、
-    // エディタまで再読み込みされるとカーソルや undo 履歴が消える。
-    // Vite のクライアントは path が .html で自ページと違うときだけ再読み込みを見送るので、記事が原因の
-    // ときに限ってその形へ書き換える
+    // 記事の保存でエディタ自身は再読み込みせず、プレビューだけを裏で読み込み直す
     import.meta.hot.on("vite:beforeFullReload", (payload) => {
-      if (payload.triggeredBy?.includes("/contents/notes/")) {
-        payload.path = "/__note-editor-stays-open.html";
-      }
+      if (!isNoteChange(payload)) return;
+      skipReload(payload);
+      preview?.refresh();
     });
   }
 
@@ -344,12 +342,7 @@
     </section>
     <section aria-label="プレビュー" class="bg-background min-h-0">
       {#if previewPath}
-        <iframe
-          bind:this={preview}
-          title="記事のプレビュー"
-          src={previewPath}
-          class="block size-full"
-        ></iframe>
+        <NotePreview bind:this={preview} src={previewPath} />
       {/if}
     </section>
   </main>

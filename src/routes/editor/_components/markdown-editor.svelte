@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { indentWithTab } from "@codemirror/commands";
   import { markdown } from "@codemirror/lang-markdown";
   import { yamlFrontmatter } from "@codemirror/lang-yaml";
   import { LanguageDescription } from "@codemirror/language";
   import { languages } from "@codemirror/language-data";
-  import { dropCursor, EditorView } from "@codemirror/view";
+  import { dropCursor, EditorView, keymap } from "@codemirror/view";
   import { minimalSetup } from "codemirror";
   import { onMount } from "svelte";
   import { blogEditorTheme } from "../_lib/codemirror-theme.ts";
@@ -45,6 +46,8 @@
       extensions: [
         minimalSetup,
         dropCursor(),
+        // Tab でインデントする。キーボードだけで編集欄から出るときは Esc の後に Tab を押す
+        keymap.of([indentWithTab]),
         EditorView.lineWrapping,
         yamlFrontmatter({
           content: markdown({ codeLanguages: fenceLanguage }),
