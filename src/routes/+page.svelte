@@ -1,7 +1,7 @@
 <script lang="ts">
   import { profile } from "#lib/profile.ts";
   import { PUBLIC_BASE_URL } from "$app/env/public";
-  import { MoveRight } from "@lucide/svelte";
+  import MoveRight from "@lucide/svelte/icons/move-right";
   import type { PageProps } from "./$types";
   import DeferredEmotiKun from "./_components/emoti-kun/deferred-emoti-kun.svelte";
   import Heading from "./_components/heading.svelte";

@@ -1,7 +1,13 @@
 <script lang="ts">
   import { PUBLIC_BASE_URL } from "$app/env/public";
+  import { browser } from "$app/env";
 
   import { page } from "$app/state";
+  import {
+    isEditorPreview,
+    isNoteChange,
+    skipReload,
+  } from "#lib/note-editor/hmr.ts";
   import { ModeWatcher } from "mode-watcher";
   import "../app.css";
   import Footer from "./_components/footer.svelte";
@@ -12,6 +18,18 @@
   const isNoteArticle = $derived(
     page.route.id?.startsWith("/notes/[slug]") ?? false,
   );
+
+  // エディタは画面全体を使うので、ナビゲーションやフッターを出さない
+  const isEditor = $derived(page.route.id?.startsWith("/editor") ?? false);
+
+  // SSR のモジュールランナーにも import.meta.hot があり、そこで window を読むと dev サーバーが落ちる
+  if (browser && import.meta.hot) {
+    // エディタのプレビューとして開かれているときは、記事の保存で再読み込みしない。
+    // エディタが裏で読み込んだ新しいプレビューと差し替える
+    import.meta.hot.on("vite:beforeFullReload", (payload) => {
+      if (isNoteChange(payload) && isEditorPreview()) skipReload(payload);
+    });
+  }
 
   const jsonLd = JSON.stringify({
     "@context": "https://schema.org",
@@ -45,12 +63,16 @@
 </svelte:head>
 
 <ModeWatcher />
-<div class="mx-auto flex min-h-screen max-w-2xl flex-col px-4 pb-28">
-  <div class={["flex-1", isNoteArticle ? "mx-1 sm:mx-2" : "mx-2"]}>
-    {@render children()}
+{#if isEditor}
+  {@render children()}
+{:else}
+  <div class="mx-auto flex min-h-screen max-w-2xl flex-col px-4 pb-28">
+    <div class={["flex-1", isNoteArticle ? "mx-1 sm:mx-2" : "mx-2"]}>
+      {@render children()}
+    </div>
+    <div class="mt-30">
+      <Footer />
+    </div>
   </div>
-  <div class="mt-30">
-    <Footer />
-  </div>
-</div>
-<NavBar />
+  <NavBar />
+{/if}

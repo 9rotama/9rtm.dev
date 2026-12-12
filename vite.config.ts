@@ -5,6 +5,10 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, loadEnv } from "vite";
 import { linkPreviewBuildPlugin } from "./src/lib/link-preview/vite-plugin.ts";
+import {
+  excludeNoteEditorPagePlugin,
+  noteEditorApiPlugin,
+} from "./src/lib/note-editor/vite-plugin.ts";
 import { excludeUnpublishedNotesPlugin } from "./src/lib/unpublished-notes/vite-plugin.ts";
 
 export default defineConfig(({ mode }) => {
@@ -12,6 +16,8 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       excludeUnpublishedNotesPlugin(),
+      excludeNoteEditorPagePlugin(),
+      noteEditorApiPlugin(),
       enhancedImages(),
       tailwindcss(),
       linkPreviewBuildPlugin({ baseUrl: env.PUBLIC_BASE_URL }),
@@ -20,6 +26,10 @@ export default defineConfig(({ mode }) => {
     ssr: {
       // Bundle Kit's cookie dependency so SSR cannot resolve an unrelated version outside this project.
       noExternal: ["cookie"],
+      // Without prebundling, dev SSR transforms these Svelte libraries (and runed) file by file on the first request.
+      optimizeDeps: {
+        include: ["bits-ui", "mode-watcher"],
+      },
     },
     define: {
       __BUILD_TIME__: JSON.stringify(

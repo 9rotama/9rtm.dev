@@ -1,15 +1,19 @@
 <script lang="ts">
-  import { T, useTask } from "@threlte/core";
+  import { T, useTask, useThrelte } from "@threlte/core";
   import { useGltf, useGltfAnimations } from "@threlte/extras";
   import { animate, eases } from "animejs";
+  import { onDestroy } from "svelte";
+  import { precompileShaders } from "./precompile-shaders";
 
   interface Props {
     hovered?: boolean;
-    /** モデルの読み込みが完了し、登場アニメーションを開始したときに呼ばれる */
+    /** モデルの読み込みとシェーダーの準備が完了し、登場アニメーションを開始したときに呼ばれる */
     onappear?: () => void;
   }
 
   const { hovered = false, onappear }: Props = $props();
+
+  const { renderer, scene, camera } = useThrelte();
 
   const basePos = { x: 0, y: -0.5, z: 0 };
   const floatAmplitude = 0.15;
@@ -26,10 +30,26 @@
   const ENTER_OFFSET_Y = 8;
   const enterAnim = { y: ENTER_OFFSET_Y };
   let enterOffsetY = $state(ENTER_OFFSET_Y);
-  let entered = false;
+  let preparing = false;
+  let entered = $state(false);
+
+  const abortController = new AbortController();
+  onDestroy(() => abortController.abort());
 
   $effect(() => {
-    if (!$gltf || entered) return;
+    if (!$gltf || preparing) return;
+    preparing = true;
+    void precompileShaders(
+      renderer,
+      scene,
+      camera.current,
+      abortController.signal,
+    ).then((completed) => {
+      if (completed) enter();
+    });
+  });
+
+  function enter() {
     entered = true;
     onappear?.();
 
@@ -42,7 +62,7 @@
       duration: 850,
       ease: eases.outBack(1.4),
     });
-  });
+  }
 
   $effect(() => {
     if ($actions) {
@@ -100,6 +120,7 @@
 
 {#if $gltf}
   <T.Group
+    visible={entered}
     position={[basePos.x, floatY, basePos.z]}
     rotation={[rotX, rotY, rotZ]}
   >
