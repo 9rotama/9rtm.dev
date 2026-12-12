@@ -39,7 +39,7 @@
   <Select.Portal>
     <Select.Content
       sideOffset={8}
-      class="border-border/50 from-card-background-dark to-card-background-vivid-light shadow-shadow/50 z-50 max-h-[min(24rem,var(--bits-select-content-available-height))] w-[var(--bits-select-anchor-width)] min-w-64 overflow-y-auto overscroll-contain rounded-2xl border bg-gradient-to-b p-1 shadow-lg backdrop-blur-xs"
+      class="border-border/50 bg-background shadow-shadow/50 z-50 max-h-[min(24rem,var(--bits-select-content-available-height))] w-[var(--bits-select-anchor-width)] min-w-64 overflow-y-auto overscroll-contain rounded-2xl border p-1 shadow-lg"
     >
       <Select.Viewport>
         {#each notes as note (note.slug)}

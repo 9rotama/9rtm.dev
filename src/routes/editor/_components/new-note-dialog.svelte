@@ -1,5 +1,6 @@
 <script lang="ts">
   import { NOTE_SLUG_PATTERN } from "#lib/note-editor/shared.ts";
+  import { buttonClass } from "../_lib/button.ts";
 
   type Props = {
     /** Resolves when created; rejects with a message to show under the field. */
@@ -48,7 +49,7 @@
   bind:this={dialog}
   aria-labelledby="new-note-title"
   {...{ closedby: "any" }}
-  class="new-note-dialog border-border/50 from-card-background-dark to-card-background-vivid-light text-foreground shadow-shadow/50 m-auto w-[min(28rem,calc(100%-2rem))] rounded-2xl border bg-gradient-to-b p-6 shadow-lg"
+  class="new-note-dialog border-border/50 bg-background text-foreground shadow-shadow/50 m-auto w-[min(28rem,calc(100%-2rem))] rounded-2xl border p-6 shadow-lg"
 >
   <h1 id="new-note-title" class="gradient-text text-sm tracking-wide">
     new note
@@ -102,7 +103,10 @@
       <button
         type="submit"
         disabled={submitting}
-        class="from-background to-accent/40 border-border/50 text-foreground focus-visible:outline-accent font-display cursor-pointer rounded-full border bg-gradient-to-b px-4 py-2 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-progress disabled:opacity-60"
+        class={[
+          buttonClass,
+          "font-display px-4 disabled:cursor-progress disabled:opacity-60",
+        ]}
       >
         create
       </button>

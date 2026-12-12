@@ -17,6 +17,7 @@
     SaveConflictError,
     uploadMedia,
   } from "../_lib/api.ts";
+  import { buttonClass } from "../_lib/button.ts";
   import type { PageProps } from "./$types";
 
   const AUTOSAVE_DELAY_MS = 700;
@@ -279,9 +280,6 @@
       window.removeEventListener("beforeunload", onBeforeUnload);
     };
   });
-
-  const buttonClass =
-    "to-card-background-dark from-card-background-vivid-light hover:from-card-background-dark hover:to-card-background-vivid-light border-border text-muted hover:text-foreground shadow-shadow/30 focus-visible:outline-accent inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center gap-1.5 rounded-full border bg-gradient-to-b px-2.5 text-xs shadow-[0_3px_2px_0] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
 </script>
 
 <svelte:head>
