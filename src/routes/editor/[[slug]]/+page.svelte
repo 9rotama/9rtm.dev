@@ -122,7 +122,13 @@
   function handleChange(next: string) {
     source = next;
     if (saveState === "conflict") return;
-    saveState = source === savedSource ? "saved" : "dirty";
+    // 保存中に元の内容へ戻しても「保存済み」にしない。送信中の内容がこの後ディスクに書かれるので、
+    // ここで離れると戻した内容が書き出されない。保存が終われば runSave が改めて判定する
+    saveState = inFlight
+      ? "saving"
+      : source === savedSource
+        ? "saved"
+        : "dirty";
     clearTimeout(autosaveTimer);
     autosaveTimer = setTimeout(flush, AUTOSAVE_DELAY_MS);
   }
