@@ -1,0 +1,63 @@
+name: Check runner GPU
+
+on:
+  push:
+    branches:
+      - chore/check-runner-gpu
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26.13.0
+
+      - name: Show macOS display hardware
+        if: runner.os == 'macOS'
+        run: sw_vers && sysctl -n machdep.cpu.brand_string hw.ncpu && system_profiler SPDisplaysDataType
+
+      - name: Check WebGL and measure the top page
+        run: |
+          mkdir gpu-check && cd gpu-check
+          npm init -y > /dev/null
+          npm install --ignore-scripts lighthouse@13.8.0 puppeteer-core@26.1.0 > /dev/null
+          cat > check.mjs <<'EOF'
+          import lighthouse from "lighthouse";
+          import puppeteer from "puppeteer-core";
+          const launch = () =>
+            puppeteer.launch({ channel: "chrome", headless: true, args: ["--no-sandbox"] });
+          const browser = await launch();
+          const page = await browser.newPage();
+          console.log("chrome:", await browser.version());
+          console.log("webgl:", await page.evaluate(() => {
+            const gl = document.createElement("canvas").getContext("webgl2");
+            if (!gl) return "unavailable";
+            const info = gl.getExtension("WEBGL_debug_renderer_info");
+            return gl.getParameter(info.UNMASKED_RENDERER_WEBGL);
+          }));
+          await browser.close();
+          for (let i = 1; i <= 3; i++) {
+            const browser = await launch();
+            const page = await browser.newPage();
+            const { lhr } = await lighthouse("https://9rtm.dev/", { onlyCategories: ["performance"], logLevel: "error" }, undefined, page);
+            await browser.close();
+            const long = lhr.audits["long-tasks"].details?.items ?? [];
+            console.log("run " + i + ":", JSON.stringify({
+              score: Math.round(lhr.categories.performance.score * 100),
+              tbt: Math.round(lhr.audits["total-blocking-time"].numericValue),
+              benchmarkIndex: lhr.environment.benchmarkIndex,
+              longTasks: long.map((t) => t.url.split("/").pop() + "@" + Math.round(t.startTime) + "=" + Math.round(t.duration)),
+            }));
+          }
+          EOF
+          node check.mjs
