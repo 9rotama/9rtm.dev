@@ -14,6 +14,8 @@
   const nextFrame = () =>
     new Promise((resolve) => requestAnimationFrame(resolve));
 
+  // プレビュー内の外部リンクをたどると iframe が別オリジンになり、location や scrollY を読むと例外になる。
+  // そのときは記事の URL と先頭位置で読み込み直す
   function currentLocation(frame: HTMLIFrameElement): string {
     try {
       const href = frame.contentWindow?.location.href;
@@ -23,19 +25,41 @@
     }
   }
 
+  function currentScroll(frame: HTMLIFrameElement): number {
+    try {
+      return frame.contentWindow?.scrollY ?? 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  /** Navigates the hidden frame to `url` as a fresh load, with no history state to restore. */
+  function loadFresh(frame: HTMLIFrameElement, url: string) {
+    const win = frame.contentWindow as (Window & typeof globalThis) | null;
+    try {
+      // 同じ URL を読み直すと history.state が引き継がれ、SvelteKit はそれを再読み込みとみなして、
+      // この iframe で前に保存したスクロール位置へ起動後に戻してしまう。先に state を消しておく。
+      // history.replaceState は SvelteKit が警告付きの関数に差し替えているので、元の実装を呼ぶ
+      win!.History.prototype.replaceState.call(win!.history, null, "");
+      win!.location.replace(url);
+    } catch {
+      // 別オリジンのページからは URL が変わるので、引き継がれる state も無い
+      frame.src = url;
+    }
+  }
+
   /** Reloads the preview behind the scenes and swaps it in at the same scroll position. */
   export function refresh() {
     const shown = frames[front];
+    const hidden = frames[1 - front];
+    if (!shown || !hidden) return;
     // iframe の contentWindow は WindowProxy なので、読み込み直した後も同じ参照で新しいページを指す
-    const win = frames[1 - front]?.contentWindow as
-      | (Window & typeof globalThis)
-      | null
-      | undefined;
-    if (!shown || !win) return;
+    const win = hidden.contentWindow;
+    if (!win) return;
     const url = currentLocation(shown);
-    const scrollY = shown.contentWindow?.scrollY ?? 0;
+    const scrollY = currentScroll(shown);
     const current = ++generation;
-    frames[1 - front].addEventListener(
+    hidden.addEventListener(
       "load",
       async () => {
         if (current !== generation) return;
@@ -49,11 +73,7 @@
       },
       { once: true },
     );
-    // 同じ URL を読み直すと history.state が引き継がれ、SvelteKit はそれを再読み込みとみなして、
-    // この iframe で前に保存したスクロール位置へ起動後に戻してしまう。先に state を消しておく。
-    // history.replaceState は SvelteKit が警告付きの関数に差し替えているので、元の実装を呼ぶ
-    win.History.prototype.replaceState.call(win.history, null, "");
-    win.location.replace(url);
+    loadFresh(hidden, url);
   }
 
   $effect(() => {

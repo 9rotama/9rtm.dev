@@ -138,12 +138,14 @@
   }
 
   async function resolveWithEditor() {
-    // runSave の 409 で note.version はディスク側の版になっているので、そのまま上書きできる
+    if (conflictSource === null) return;
+    // runSave の 409 で note.version はディスク側の版になっている。比べる相手もディスクの内容にそろえる。
+    // 空文字などを「未保存」の目印に使うと、本文がその値のときに保存が送られない
+    savedSource = conflictSource;
     conflictSource = null;
-    saveState = "dirty";
-    savedSource = "";
+    saveState = source === savedSource ? "saved" : "dirty";
     await flush();
-    announce("エディタの内容で上書きしました");
+    if (saveState === "saved") announce("エディタの内容で上書きしました");
   }
 
   async function handleFiles(files: File[], at: number) {
