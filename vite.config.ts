@@ -20,6 +20,10 @@ export default defineConfig(({ mode }) => {
     ssr: {
       // Bundle Kit's cookie dependency so SSR cannot resolve an unrelated version outside this project.
       noExternal: ["cookie"],
+      // Without prebundling, dev SSR transforms these Svelte libraries (and runed) file by file on the first request.
+      optimizeDeps: {
+        include: ["bits-ui", "mode-watcher"],
+      },
     },
     define: {
       __BUILD_TIME__: JSON.stringify(

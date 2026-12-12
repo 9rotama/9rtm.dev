@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { X } from "@lucide/svelte";
+  import X from "@lucide/svelte/icons/x";
   import { flushSync } from "svelte";
   import { canAnimate, morph, waitForAnimations } from "./view-transition";
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Upload } from "@lucide/svelte";
+  import Upload from "@lucide/svelte/icons/upload";
   import { formatDate } from "date-fns";
   import Zenn from "../../_components/icons/zenn.svelte";
   import type { Note } from "../_lib/note";

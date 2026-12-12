@@ -1,7 +1,10 @@
 <script lang="ts">
   import { page } from "$app/state";
   import { NavigationMenu } from "bits-ui";
-  import { House, Moon, NotebookText, Sun } from "@lucide/svelte";
+  import House from "@lucide/svelte/icons/house";
+  import Moon from "@lucide/svelte/icons/moon";
+  import NotebookText from "@lucide/svelte/icons/notebook-text";
+  import Sun from "@lucide/svelte/icons/sun";
   import { toggleMode, mode } from "mode-watcher";
 
   const navItems = [
