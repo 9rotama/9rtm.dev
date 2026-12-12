@@ -16,7 +16,7 @@
 
   const { scene } = useThrelte();
 
-  // キャラクターの読み込み完了に合わせてグリッドも表示する
+  // キャラクターの登場に合わせてグリッドも表示する
   let appeared = $state(false);
 
   const colors = $derived(

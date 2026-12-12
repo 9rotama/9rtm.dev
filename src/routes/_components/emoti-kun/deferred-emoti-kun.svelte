@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { yieldToMain } from "./yield-to-main";
 
   let container = $state<HTMLDivElement>();
   let EmotiKun = $state<null | typeof import("./emoti-kun.svelte").default>(
@@ -12,7 +13,8 @@
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
-        void import("./emoti-kun.svelte").then((module) => {
+        void import("./emoti-kun.svelte").then(async (module) => {
+          await yieldToMain();
           EmotiKun = module.default;
         });
         observer.disconnect();
