@@ -166,17 +166,28 @@
     }
   }
 
-  async function switchTo(slug: string) {
+  /** Returns false when the switch was refused to keep unsaved work. */
+  async function switchTo(slug: string): Promise<boolean> {
+    // アップロードの完了時は表示中のエディタへ差し込むので、切り替えると元の記事に目印が残る
+    if (pendingUploads > 0) {
+      announce("アップロードが終わってから記事を切り替えてください");
+      return false;
+    }
     // 記事を切り替える前に、待っている自動保存を書き出す
     await flush();
+    // flush は衝突や失敗でも例外を投げない。そのまま移ると open が未保存の編集を捨てる
+    if (saveState !== "saved") {
+      announce("保存できていない変更があるため、記事を切り替えませんでした");
+      return false;
+    }
     await goto(`/editor/${slug}`);
+    return true;
   }
 
   async function handleCreate(slug: string) {
     await createNote(slug);
     await refreshNotes();
-    await switchTo(slug);
-    announce(`${slug}.md を作成しました`);
+    if (await switchTo(slug)) announce(`${slug}.md を作成しました`);
   }
 
   function reloadPreview() {
