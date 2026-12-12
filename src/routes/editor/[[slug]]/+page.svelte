@@ -214,9 +214,13 @@
       // 自動保存を待っているだけなら、書き出してから同じ移動をやり直す
       navigation.cancel();
       const target = navigation.to.url;
+      // 戻る・進むを goto でやり直すと履歴に新しい項目が積まれ、元の項目へは戻れなくなる。
+      // SvelteKit は取り消した戻る・進むの位置を元に戻すので、同じ幅だけ履歴を動かし直す
+      const delta = navigation.type === "popstate" ? navigation.delta : null;
       void flush().then(() => {
         const reason = reasonToStay();
         if (reason) announce(reason);
+        else if (delta !== null) history.go(delta);
         else void goto(target);
       });
       return;
