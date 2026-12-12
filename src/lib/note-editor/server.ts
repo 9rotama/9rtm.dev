@@ -153,6 +153,20 @@ function assertTrustedRequest(request: IncomingMessage) {
   }
 }
 
+const noteLocks = new Map<string, Promise<unknown>>();
+
+/** Runs `task` after every earlier task for the same file has settled. */
+function withNoteLock<T>(file: string, task: () => Promise<T>): Promise<T> {
+  const previous = noteLocks.get(file) ?? Promise.resolve();
+  const run = previous.then(task, task);
+  const settled = run.catch(() => undefined);
+  noteLocks.set(file, settled);
+  void settled.then(() => {
+    if (noteLocks.get(file) === settled) noteLocks.delete(file);
+  });
+  return run;
+}
+
 async function saveNote(
   root: string,
   slug: string,
@@ -163,6 +177,18 @@ async function saveNote(
     throw new HttpError(400, "source and baseVersion are required.");
   }
   const file = notePath(root, slug);
+  // 読む・比べる・書くの間に同じ記事への保存が割り込むと、両方が同じ版を見て成功し、片方の内容が消える
+  return withNoteLock(file, () =>
+    writeIfUnchanged(slug, file, source, baseVersion),
+  );
+}
+
+async function writeIfUnchanged(
+  slug: string,
+  file: string,
+  source: string,
+  baseVersion: string,
+): Promise<NoteFile> {
   const current = await readNoteSource(file);
   if (current === undefined) throw new HttpError(404, "Note not found.");
   // 別のエディタで書き換えられた内容を黙って上書きしない

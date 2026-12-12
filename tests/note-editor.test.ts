@@ -130,6 +130,20 @@ it("refuses to overwrite a note that changed on disk and returns the disk copy",
   expect(await readFile(path.join(notes, "old-post.md"), "utf8")).toBe(onDisk);
 });
 
+it("lets only one of two simultaneous saves from the same version win", async () => {
+  const { api, notes } = await startEditor();
+  const save = (source: string) =>
+    api("/notes/old-post", {
+      method: "PUT",
+      body: JSON.stringify({ source, baseVersion: noteVersion(oldNote) }),
+    });
+  const responses = await Promise.all([save("タブA"), save("タブB")]);
+  const statuses = responses.map((response) => response.status).sort();
+  expect(statuses).toEqual([200, 409]);
+  const winner = responses[0].status === 200 ? "タブA" : "タブB";
+  expect(await readFile(path.join(notes, "old-post.md"), "utf8")).toBe(winner);
+});
+
 it("rejects slugs that could point outside contents/notes", async () => {
   const { api } = await startEditor();
   const response = await api(`/notes/${encodeURIComponent("../package")}`);

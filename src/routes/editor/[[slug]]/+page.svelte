@@ -198,14 +198,18 @@
     void open(data.slug);
   });
 
-  if (import.meta.hot) {
-    // 記事の保存でエディタ自身は再読み込みせず、プレビューだけを裏で読み込み直す
-    import.meta.hot.on("vite:beforeFullReload", (payload) => {
+  onMount(() => {
+    // 記事の保存でエディタ自身は再読み込みせず、プレビューだけを裏で読み込み直す。
+    // エディタを離れた後も残ると、同じタブで開いた記事ページが再読み込みされなくなるので外す
+    const hot = import.meta.hot;
+    const onFullReload = (payload: { path?: string; triggeredBy?: string }) => {
       if (!isNoteChange(payload)) return;
       skipReload(payload);
       preview?.refresh();
-    });
-  }
+    };
+    hot?.on("vite:beforeFullReload", onFullReload);
+    return () => hot?.off("vite:beforeFullReload", onFullReload);
+  });
 
   onMount(() => {
     void refreshNotes();
