@@ -5,6 +5,10 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, loadEnv } from "vite";
 import { linkPreviewBuildPlugin } from "./src/lib/link-preview/vite-plugin.ts";
+import {
+  excludeNoteEditorPagePlugin,
+  noteEditorApiPlugin,
+} from "./src/lib/note-editor/vite-plugin.ts";
 import { excludeUnpublishedNotesPlugin } from "./src/lib/unpublished-notes/vite-plugin.ts";
 
 export default defineConfig(({ mode }) => {
@@ -12,6 +16,8 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       excludeUnpublishedNotesPlugin(),
+      excludeNoteEditorPagePlugin(),
+      noteEditorApiPlugin(),
       enhancedImages(),
       tailwindcss(),
       linkPreviewBuildPlugin({ baseUrl: env.PUBLIC_BASE_URL }),

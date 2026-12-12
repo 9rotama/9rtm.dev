@@ -1,0 +1,360 @@
+<script lang="ts">
+  import { goto } from "$app/navigation";
+  import type { NoteFile, NoteSummary } from "#lib/note-editor/shared.ts";
+  import { ExternalLink, FilePlus, RotateCw, Save } from "@lucide/svelte";
+  import { Toolbar } from "bits-ui";
+  import { onMount } from "svelte";
+  import MarkdownEditor from "../_components/markdown-editor.svelte";
+  import NewNoteDialog from "../_components/new-note-dialog.svelte";
+  import NoteSelect from "../_components/note-select.svelte";
+  import {
+    createNote,
+    getNote,
+    listNotes,
+    saveNote,
+    SaveConflictError,
+    uploadMedia,
+  } from "../_lib/api.ts";
+  import type { PageProps } from "./$types";
+
+  const AUTOSAVE_DELAY_MS = 700;
+
+  const { data }: PageProps = $props();
+
+  type SaveState = "saved" | "dirty" | "saving" | "conflict" | "error";
+
+  let notes = $state<NoteSummary[]>([]);
+  let note = $state<NoteFile | null>(null);
+  let loadError = $state("");
+  let source = "";
+  let savedSource = "";
+  let saveState = $state<SaveState>("saved");
+  let conflictSource = $state<string | null>(null);
+  let announcement = $state("");
+  let pendingUploads = $state(0);
+
+  let editor = $state<MarkdownEditor>();
+  let dialog = $state<NewNoteDialog>();
+  let preview = $state<HTMLIFrameElement>();
+  let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
+  let inFlight: Promise<void> | undefined;
+
+  const previewPath = $derived(
+    note ? `/notes/${encodeURIComponent(note.slug)}` : null,
+  );
+
+  const saveLabel: Record<SaveState, string> = {
+    saved: "saved",
+    dirty: "unsaved",
+    saving: "saving…",
+    conflict: "conflict",
+    error: "save failed",
+  };
+
+  function announce(message: string) {
+    announcement = message;
+  }
+
+  async function refreshNotes() {
+    notes = await listNotes();
+  }
+
+  async function open(slug: string | null) {
+    note = null;
+    loadError = "";
+    conflictSource = null;
+    if (!slug) return;
+    try {
+      const loaded = await getNote(slug);
+      source = savedSource = loaded.source;
+      saveState = "saved";
+      note = loaded;
+    } catch (cause) {
+      loadError = cause instanceof Error ? cause.message : String(cause);
+    }
+  }
+
+  async function runSave() {
+    if (!note || saveState === "conflict") return;
+    const slug = note.slug;
+    const sending = source;
+    saveState = "saving";
+    try {
+      const saved = await saveNote(slug, sending, note.version);
+      if (note?.slug !== slug) return;
+      note.version = saved.version;
+      savedSource = sending;
+      saveState = source === savedSource ? "saved" : "dirty";
+    } catch (cause) {
+      if (note?.slug !== slug) return;
+      if (cause instanceof SaveConflictError) {
+        saveState = "conflict";
+        conflictSource = cause.conflict.source;
+        note.version = cause.conflict.version;
+        announce("ファイルが別の場所で変更されたため、自動保存を止めました");
+        return;
+      }
+      saveState = "error";
+      announce(
+        `保存できませんでした: ${cause instanceof Error ? cause.message : cause}`,
+      );
+    }
+  }
+
+  /** Saves now, waiting for any save already running so writes stay ordered. */
+  async function flush() {
+    clearTimeout(autosaveTimer);
+    while (inFlight) await inFlight;
+    if (!note || source === savedSource || saveState === "conflict") return;
+    inFlight = runSave().finally(() => (inFlight = undefined));
+    await inFlight;
+    if (saveState === "dirty") await flush();
+  }
+
+  function handleChange(next: string) {
+    source = next;
+    if (saveState === "conflict") return;
+    saveState = source === savedSource ? "saved" : "dirty";
+    clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(flush, AUTOSAVE_DELAY_MS);
+  }
+
+  function resolveWithDisk() {
+    if (conflictSource === null) return;
+    // savedSource を先に合わせ、setSource による変更通知を保存対象にしない
+    source = savedSource = conflictSource;
+    editor?.setSource(conflictSource);
+    conflictSource = null;
+    saveState = "saved";
+    announce("ディスクの内容を読み込みました");
+  }
+
+  async function resolveWithEditor() {
+    // runSave の 409 で note.version はディスク側の版になっているので、そのまま上書きできる
+    conflictSource = null;
+    saveState = "dirty";
+    savedSource = "";
+    await flush();
+    announce("エディタの内容で上書きしました");
+  }
+
+  async function handleFiles(files: File[], at: number) {
+    if (!note) return;
+    const slug = note.slug;
+    // 先に全ファイル分の目印を置き、終わったものから差し替える。待つ間に本文を書き進めても位置がずれない
+    const uploads = files.map((file) => ({
+      file,
+      marker: `<!-- uploading ${file.name} ${crypto.randomUUID()} -->`,
+    }));
+    editor?.insertBlock(at, uploads.map(({ marker }) => marker).join("\n\n"));
+    pendingUploads += uploads.length;
+    for (const { file, marker } of uploads) {
+      try {
+        const { snippet } = await uploadMedia(slug, file);
+        editor?.replaceText(marker, snippet);
+        announce(`${file.name} をアップロードしました`);
+      } catch (cause) {
+        editor?.replaceText(marker, "");
+        announce(
+          `${file.name} をアップロードできませんでした: ${cause instanceof Error ? cause.message : cause}`,
+        );
+      } finally {
+        pendingUploads -= 1;
+      }
+    }
+  }
+
+  async function switchTo(slug: string) {
+    // 記事を切り替える前に、待っている自動保存を書き出す
+    await flush();
+    await goto(`/editor/${slug}`);
+  }
+
+  async function handleCreate(slug: string) {
+    await createNote(slug);
+    await refreshNotes();
+    await switchTo(slug);
+    announce(`${slug}.md を作成しました`);
+  }
+
+  function reloadPreview() {
+    preview?.contentWindow?.location.reload();
+  }
+
+  $effect(() => {
+    void open(data.slug);
+  });
+
+  if (import.meta.hot) {
+    // 記事の .md は content.ts から ?raw でも読まれていて HMR で受け止められず、
+    // 保存のたびに Vite が全ページへ full-reload を送る。プレビューの iframe は再読み込みでよいが、
+    // エディタまで再読み込みされるとカーソルや undo 履歴が消える。
+    // Vite のクライアントは path が .html で自ページと違うときだけ再読み込みを見送るので、記事が原因の
+    // ときに限ってその形へ書き換える
+    import.meta.hot.on("vite:beforeFullReload", (payload) => {
+      if (payload.triggeredBy?.includes("/contents/notes/")) {
+        payload.path = "/__note-editor-stays-open.html";
+      }
+    });
+  }
+
+  onMount(() => {
+    void refreshNotes();
+    const onKeydown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key === "s") {
+        event.preventDefault();
+        void flush().then(() => {
+          if (saveState === "saved") announce("保存しました");
+        });
+      }
+    };
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (saveState !== "saved" || pendingUploads > 0) event.preventDefault();
+    };
+    window.addEventListener("keydown", onKeydown);
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => {
+      window.removeEventListener("keydown", onKeydown);
+      window.removeEventListener("beforeunload", onBeforeUnload);
+    };
+  });
+
+  const buttonClass =
+    "to-card-background-dark from-card-background-vivid-light hover:from-card-background-dark hover:to-card-background-vivid-light border-border text-muted hover:text-foreground shadow-shadow/30 focus-visible:outline-accent inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center gap-1.5 rounded-full border bg-gradient-to-b px-2.5 text-xs shadow-[0_3px_2px_0] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
+</script>
+
+<svelte:head>
+  <title>{note ? `${note.slug} | ` : ""}editor | 9rtm.dev</title>
+</svelte:head>
+
+<div class="grid h-dvh grid-rows-[auto_auto_1fr]">
+  <header
+    class="border-border/50 flex flex-wrap items-center gap-3 border-b px-4 py-2"
+  >
+    <span class="gradient-text text-sm tracking-wide">editor</span>
+    <NoteSelect {notes} value={note?.slug ?? data.slug} onSelect={switchTo} />
+    <Toolbar.Root aria-label="記事の操作" class="flex items-center gap-1.5">
+      <Toolbar.Button class={buttonClass} onclick={() => dialog?.open()}>
+        <FilePlus aria-hidden="true" class="size-4" />
+        <span class="font-display">new</span>
+      </Toolbar.Button>
+      <Toolbar.Button
+        class={buttonClass}
+        aria-disabled={!note || saveState === "conflict" ? "true" : undefined}
+        title="保存（⌘S）"
+        onclick={() => {
+          if (note && saveState !== "conflict") void flush();
+        }}
+      >
+        <Save aria-hidden="true" class="size-4" />
+        <span class="font-display">save</span>
+      </Toolbar.Button>
+      <Toolbar.Button
+        class={buttonClass}
+        aria-label="プレビューを再読み込み"
+        title="プレビューを再読み込み"
+        aria-disabled={!note ? "true" : undefined}
+        onclick={reloadPreview}
+      >
+        <RotateCw aria-hidden="true" class="size-4" />
+      </Toolbar.Button>
+      {#if previewPath}
+        <Toolbar.Link
+          class={buttonClass}
+          href={previewPath}
+          target="_blank"
+          aria-label="プレビューを新しいタブで開く"
+          title="プレビューを新しいタブで開く"
+        >
+          <ExternalLink aria-hidden="true" class="size-4" />
+        </Toolbar.Link>
+      {/if}
+    </Toolbar.Root>
+    {#if note}
+      <p
+        class="text-muted font-display ml-auto flex items-center gap-2 text-xs"
+      >
+        {#if pendingUploads > 0}
+          <span>uploading {pendingUploads}…</span>
+        {/if}
+        <span
+          aria-hidden="true"
+          class={[
+            "size-2 rounded-full",
+            saveState === "saved" && "bg-accent/60",
+            (saveState === "dirty" || saveState === "saving") &&
+              "bg-muted animate-pulse",
+            (saveState === "conflict" || saveState === "error") && "bg-red-500",
+          ]}
+        ></span>
+        <span>{saveLabel[saveState]}</span>
+      </p>
+    {/if}
+  </header>
+
+  {#if conflictSource !== null}
+    <div
+      class="border-border/50 bg-card-background-vivid flex flex-wrap items-center gap-3 border-b px-4 py-2 text-sm"
+    >
+      <p class="flex-1">
+        この記事はエディタの外で変更されました。どちらの内容を残すか選んでください。
+      </p>
+      <button type="button" class={buttonClass} onclick={resolveWithDisk}>
+        ディスクの内容を読み込む
+      </button>
+      <button type="button" class={buttonClass} onclick={resolveWithEditor}>
+        エディタの内容で上書き
+      </button>
+    </div>
+  {:else}
+    <div></div>
+  {/if}
+
+  <main class="grid min-h-0 grid-rows-2 md:grid-cols-2 md:grid-rows-1">
+    <section
+      aria-label="エディタ"
+      class="border-border/50 min-h-0 border-b md:border-r md:border-b-0"
+    >
+      {#if note}
+        {#key note.slug}
+          <MarkdownEditor
+            bind:this={editor}
+            initialSource={note.source}
+            onChange={handleChange}
+            onFiles={handleFiles}
+          />
+        {/key}
+      {:else}
+        <div
+          class="text-muted flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-sm"
+        >
+          {#if loadError}
+            <p>読み込めませんでした: {loadError}</p>
+          {:else if data.slug}
+            <p>読み込み中…</p>
+          {:else}
+            <p>上のメニューから記事を選ぶか、new で新しく作ります。</p>
+            <p class="text-xs">
+              画像や動画は、本文へドロップするか ⌘V
+              で貼り付けるとアップロードされます。
+            </p>
+          {/if}
+        </div>
+      {/if}
+    </section>
+    <section aria-label="プレビュー" class="bg-background min-h-0">
+      {#if previewPath}
+        <iframe
+          bind:this={preview}
+          title="記事のプレビュー"
+          src={previewPath}
+          class="block size-full"
+        ></iframe>
+      {/if}
+    </section>
+  </main>
+</div>
+
+<p role="status" class="sr-only">{announcement}</p>
+
+<NewNoteDialog bind:this={dialog} onCreate={handleCreate} />

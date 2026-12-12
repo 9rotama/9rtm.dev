@@ -79,7 +79,7 @@ async function readBody(request: IncomingMessage): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-async function handleUpload(
+export async function handleMediaUpload(
   request: IncomingMessage,
   searchParams: URLSearchParams,
   uploadObject: UploadObject,
@@ -195,7 +195,7 @@ export function createMediaGuiHandler(options: MediaGuiOptions) {
         sendJson(
           response,
           200,
-          await handleUpload(request, url.searchParams, uploadObject),
+          await handleMediaUpload(request, url.searchParams, uploadObject),
         );
         return;
       }

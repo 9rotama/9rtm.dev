@@ -13,6 +13,9 @@
     page.route.id?.startsWith("/notes/[slug]") ?? false,
   );
 
+  // エディタは画面全体を使うので、ナビゲーションやフッターを出さない
+  const isEditor = $derived(page.route.id?.startsWith("/editor") ?? false);
+
   const jsonLd = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -45,12 +48,16 @@
 </svelte:head>
 
 <ModeWatcher />
-<div class="mx-auto flex min-h-screen max-w-2xl flex-col px-4 pb-28">
-  <div class={["flex-1", isNoteArticle ? "mx-1 sm:mx-2" : "mx-2"]}>
-    {@render children()}
+{#if isEditor}
+  {@render children()}
+{:else}
+  <div class="mx-auto flex min-h-screen max-w-2xl flex-col px-4 pb-28">
+    <div class={["flex-1", isNoteArticle ? "mx-1 sm:mx-2" : "mx-2"]}>
+      {@render children()}
+    </div>
+    <div class="mt-30">
+      <Footer />
+    </div>
   </div>
-  <div class="mt-30">
-    <Footer />
-  </div>
-</div>
-<NavBar />
+  <NavBar />
+{/if}
