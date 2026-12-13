@@ -51,7 +51,7 @@ https://typeof.net/Iosevka/customizer
 1. **Kurogoma Gothic**: Iosevka + M PLUS 1 Code
 2. **Kurogoma Gothic S**: Iosevka + LINE Seed JP
 
-![](https://media.9rtm.dev/notes/merge-fonts-for-coding/kurogoma-gothic-specimen-066e6a6e6426.png)
+![Kurogoma GothicとKurogoma Gothic Sの文字見本。それぞれ「いろはにほへと」、英文のパングラム、日本語を含むJavaScriptのコードを表示している](https://media.9rtm.dev/notes/merge-fonts-for-coding/kurogoma-gothic-specimen-066e6a6e6426.png)
 
 スタイルはRegular/Bold/Italic/Bold Italicの4種だけ生成しています。
 
@@ -157,7 +157,7 @@ x′ = x + (y − 1000/3) × tanθ
 - `1000`: 1文字分のy軸のユニット(1emに対するユニット数が1000のため)
 - `/3`: 傾ける基準の高さを下から1/3とする
 
-![](https://media.9rtm.dev/notes/merge-fonts-for-coding/kurogoma-gothic-italic-1d319c133367.png)
+![RegularとItalicの比較。Italicでは「Hi日本」の欧文と和文が同じ9.4°で傾いている](https://media.9rtm.dev/notes/merge-fonts-for-coding/kurogoma-gothic-italic-1d319c133367.png)
 
 ### 縦書きメトリクスの設定
 
@@ -185,7 +185,7 @@ Iosevkaは半角幅だから500ユニットじゃね?と思ってClaudeに聞い
 
 ①❷といった囲み文字はIosevkaに既に含まれていますが、幅が半角のため小さいフォントサイズで中の文字が判別しにくいです。私はターミナルのフォントサイズを13〜14ptで使っているため凝視してようやく見えるくらいです。
 
-![](https://media.9rtm.dev/notes/merge-fonts-for-coding/2026-12-13-17-09-09-e35fe298c34d.png)
+![囲み文字を拡大する前のターミナル表示。文中や箇条書きの囲み数字が小さく、中の数字を読み取れない](https://media.9rtm.dev/notes/merge-fonts-for-coding/2026-12-13-17-09-09-e35fe298c34d.png)
 
 和文フォント側の囲み文字は全角のため、そちらを優先する設定をしたいところでしたが、East Asian Widthの壁に当たりました。
 
@@ -204,13 +204,13 @@ UnicodeのEast Asian Widthは、文字ごとに「東アジアの環境で何幅
 
 そのため、半角の範囲で囲み文字をできるだけ大きくする対応を行いました。
 
-![](https://media.9rtm.dev/notes/merge-fonts-for-coding/kurogoma-gothic-circled-7c51c4d77cf2.png)
+![囲み文字の加工前と加工後の比較。①⑳❷⑫③Ⓐⓑの囲みが半角の枠いっぱいまで広がり、中の文字も大きくなっている](https://media.9rtm.dev/notes/merge-fonts-for-coding/kurogoma-gothic-circled-7c51c4d77cf2.png)
 
 元のグリフから変えているのは、囲みを細く枠いっぱいに近づけているところと、枠の拡大に合わせ文字も拡大しているところです。
 
 内部の文字の拡大率は、囲みにpaddingを取った角丸領域を上限とした二分探索で求めているため、角丸の部分で字がはみ出さないようになっています。
 
-![](https://media.9rtm.dev/notes/merge-fonts-for-coding/2026-12-13-17-09-31-343de28eb8aa.png)
+![囲み文字を拡大した後のターミナル表示。文中や箇条書きの囲み数字が大きくなり、1桁の数字は読み取れる](https://media.9rtm.dev/notes/merge-fonts-for-coding/2026-12-13-17-09-31-343de28eb8aa.png)
 
 1桁の囲み数字においては、多少判別しやすくなりました。⑪などの2桁の数字はありえないほど縦長になり、元々とれる横幅が限界だったので厳しいです🫥
 
@@ -220,7 +220,7 @@ UnicodeのEast Asian Widthは、文字ごとに「東アジアの環境で何幅
 
 M PLUS 1 Codeと合成したバージョンでは、M PLUS側が全角スペース(U+3000)の送り幅を500でもっているため、半角(1セル)で表示されていました。
 そのため、Iosevkaの半角スペース(U+0020)の2倍の送り幅を採用するようにして、2セルで表示するよう修正しました。
-![](https://media.9rtm.dev/notes/merge-fonts-for-coding/kurogoma-gothic-ideographic-space-80a0ef6dff5f.png)
+![全角スペースの修正前と修正後の比較。「全角」と「スペース」の2語の間に全角スペースを1つ入れたテキストを表示している。修正前は全角スペースが半角幅で表示され、修正後は全角幅になり、点線の正方形が表示される](https://media.9rtm.dev/notes/merge-fonts-for-coding/kurogoma-gothic-ideographic-space-80a0ef6dff5f.png)
 
 加えて、全角スペースを区別できるように点線の正方形を表示するグリフを追加しています。日本語対応のコーディングフォントでよく見かけるやつです。
 
@@ -229,7 +229,7 @@ M PLUS 1 Codeと合成したバージョンでは、M PLUS側が全角スペー�
 今回合成の元になったフォントはOFL 1.1で、改変や改変版の再配布が可能です。
 
 my-fontリポジトリはprivateに設定しており、私的利用に留めている現時点ではあまり考慮する点はありません。
-もし公開するとなった場合、フォントを同梱しない形になっている限りは、OFL.txtと元の著作権表示を含める対応が必要かなという所感です。
+もし公開するとなった場合、元のフォントを同梱しない形なら、OFL.txtと元の著作権表示を含めれば十分かなという所感です。
 
 ## 終わりに
 
