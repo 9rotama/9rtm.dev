@@ -2,7 +2,10 @@
   import { beforeNavigate, goto } from "$app/navigation";
   import { isNoteChange, skipReload } from "#lib/note-editor/hmr.ts";
   import type { NoteFile, NoteSummary } from "#lib/note-editor/shared.ts";
-  import { ExternalLink, FilePlus, RotateCw, Save } from "@lucide/svelte";
+  import ExternalLink from "@lucide/svelte/icons/external-link";
+  import FilePlus from "@lucide/svelte/icons/file-plus";
+  import RotateCw from "@lucide/svelte/icons/rotate-cw";
+  import Save from "@lucide/svelte/icons/save";
   import { Toolbar } from "bits-ui";
   import { onMount } from "svelte";
   import MarkdownEditor from "../_components/markdown-editor.svelte";
