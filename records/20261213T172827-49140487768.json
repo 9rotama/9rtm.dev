@@ -1,0 +1,351 @@
+{
+  "schemaVersion": 1,
+  "measuredAt": "2026-12-13T17:28:27.382Z",
+  "source": {
+    "event": "pull_request",
+    "branch": "feat/editor-line-numbers-find-focus",
+    "sha": "2e22da61fa976c7199ca715a75ebcf68885196ac",
+    "pullRequest": {
+      "number": 127,
+      "title": "feat: エディタに行番号と検索パネルを付ける"
+    },
+    "runId": "49140487768",
+    "runUrl": "https://github.com/9rotama/9rtm.dev/actions/runs/49140487768"
+  },
+  "lighthouseVersion": "13.6.0",
+  "formFactor": "mobile",
+  "pages": [
+    {
+      "path": "/",
+      "runs": 3,
+      "scores": {
+        "performance": 86,
+        "accessibility": 96,
+        "best-practices": 100,
+        "seo": 100,
+        "agentic-browsing": 100
+      },
+      "metrics": {
+        "fcp": 918.9867999999999,
+        "lcp": 2914.4784,
+        "cls": 0.0002663087521377336,
+        "tbt": 375,
+        "si": 1452.7639874125032,
+        "tti": 5121.671200000001,
+        "ttfb": 6,
+        "transferSize": 529795
+      },
+      "failedAudits": [
+        {
+          "category": "performance",
+          "id": "lcp-discovery-insight",
+          "title": "LCP request discovery"
+        },
+        {
+          "category": "performance",
+          "id": "network-dependency-tree-insight",
+          "title": "Network dependency tree"
+        },
+        {
+          "category": "performance",
+          "id": "render-blocking-insight",
+          "title": "Render-blocking requests"
+        },
+        {
+          "category": "performance",
+          "id": "max-potential-fid",
+          "title": "Max Potential First Input Delay"
+        },
+        {
+          "category": "performance",
+          "id": "unused-javascript",
+          "title": "Reduce unused JavaScript"
+        },
+        {
+          "category": "performance",
+          "id": "mainthread-work-breakdown",
+          "title": "Minimize main-thread work"
+        },
+        {
+          "category": "accessibility",
+          "id": "color-contrast",
+          "title": "Background and foreground colors do not have a sufficient contrast ratio."
+        }
+      ],
+      "resources": [
+        {
+          "type": "total",
+          "label": "Total",
+          "requestCount": 35,
+          "transferSize": 529795
+        },
+        {
+          "type": "script",
+          "label": "Script",
+          "requestCount": 24,
+          "transferSize": 359927
+        },
+        {
+          "type": "font",
+          "label": "Font",
+          "requestCount": 3,
+          "transferSize": 93197
+        },
+        {
+          "type": "other",
+          "label": "Other",
+          "requestCount": 2,
+          "transferSize": 49778
+        },
+        {
+          "type": "stylesheet",
+          "label": "Stylesheet",
+          "requestCount": 3,
+          "transferSize": 11722
+        },
+        {
+          "type": "image",
+          "label": "Image",
+          "requestCount": 2,
+          "transferSize": 8729
+        },
+        {
+          "type": "document",
+          "label": "Document",
+          "requestCount": 1,
+          "transferSize": 6442
+        },
+        {
+          "type": "media",
+          "label": "Media",
+          "requestCount": 0,
+          "transferSize": 0
+        },
+        {
+          "type": "third-party",
+          "label": "Third-party",
+          "requestCount": 0,
+          "transferSize": 0
+        }
+      ]
+    },
+    {
+      "path": "/notes",
+      "runs": 3,
+      "scores": {
+        "performance": 100,
+        "accessibility": 96,
+        "best-practices": 100,
+        "seo": 100,
+        "agentic-browsing": 100
+      },
+      "metrics": {
+        "fcp": 918.1509000000001,
+        "lcp": 918.1509000000001,
+        "cls": 0,
+        "tbt": 0,
+        "si": 918.1509000000001,
+        "tti": 918.1509000000001,
+        "ttfb": 6,
+        "transferSize": 232550
+      },
+      "failedAudits": [
+        {
+          "category": "performance",
+          "id": "network-dependency-tree-insight",
+          "title": "Network dependency tree"
+        },
+        {
+          "category": "performance",
+          "id": "render-blocking-insight",
+          "title": "Render-blocking requests"
+        },
+        {
+          "category": "performance",
+          "id": "unused-javascript",
+          "title": "Reduce unused JavaScript"
+        },
+        {
+          "category": "accessibility",
+          "id": "color-contrast",
+          "title": "Background and foreground colors do not have a sufficient contrast ratio."
+        }
+      ],
+      "resources": [
+        {
+          "type": "total",
+          "label": "Total",
+          "requestCount": 30,
+          "transferSize": 232550
+        },
+        {
+          "type": "script",
+          "label": "Script",
+          "requestCount": 22,
+          "transferSize": 139145
+        },
+        {
+          "type": "font",
+          "label": "Font",
+          "requestCount": 2,
+          "transferSize": 73833
+        },
+        {
+          "type": "stylesheet",
+          "label": "Stylesheet",
+          "requestCount": 3,
+          "transferSize": 11716
+        },
+        {
+          "type": "document",
+          "label": "Document",
+          "requestCount": 1,
+          "transferSize": 6422
+        },
+        {
+          "type": "other",
+          "label": "Other",
+          "requestCount": 1,
+          "transferSize": 912
+        },
+        {
+          "type": "image",
+          "label": "Image",
+          "requestCount": 1,
+          "transferSize": 528
+        },
+        {
+          "type": "media",
+          "label": "Media",
+          "requestCount": 0,
+          "transferSize": 0
+        },
+        {
+          "type": "third-party",
+          "label": "Third-party",
+          "requestCount": 0,
+          "transferSize": 0
+        }
+      ]
+    },
+    {
+      "path": "/notes/like-button",
+      "runs": 3,
+      "scores": {
+        "performance": 91,
+        "accessibility": 96,
+        "best-practices": 100,
+        "seo": 100,
+        "agentic-browsing": 100
+      },
+      "metrics": {
+        "fcp": 772.0907,
+        "lcp": 3451.2036000000007,
+        "cls": 0,
+        "tbt": 24,
+        "si": 1204.8865165690079,
+        "tti": 3466.2036000000007,
+        "ttfb": 6,
+        "transferSize": 668387
+      },
+      "failedAudits": [
+        {
+          "category": "performance",
+          "id": "forced-reflow-insight",
+          "title": "Forced reflow"
+        },
+        {
+          "category": "performance",
+          "id": "image-delivery-insight",
+          "title": "Improve image delivery"
+        },
+        {
+          "category": "performance",
+          "id": "lcp-discovery-insight",
+          "title": "LCP request discovery"
+        },
+        {
+          "category": "performance",
+          "id": "network-dependency-tree-insight",
+          "title": "Network dependency tree"
+        },
+        {
+          "category": "performance",
+          "id": "render-blocking-insight",
+          "title": "Render-blocking requests"
+        },
+        {
+          "category": "performance",
+          "id": "unused-javascript",
+          "title": "Reduce unused JavaScript"
+        },
+        {
+          "category": "performance",
+          "id": "unsized-images",
+          "title": "Image elements do not have explicit `width` and `height`"
+        },
+        {
+          "category": "accessibility",
+          "id": "color-contrast",
+          "title": "Background and foreground colors do not have a sufficient contrast ratio."
+        }
+      ],
+      "resources": [
+        {
+          "type": "total",
+          "label": "Total",
+          "requestCount": 37,
+          "transferSize": 668387
+        },
+        {
+          "type": "image",
+          "label": "Image",
+          "requestCount": 7,
+          "transferSize": 240173
+        },
+        {
+          "type": "media",
+          "label": "Media",
+          "requestCount": 1,
+          "transferSize": 170912
+        },
+        {
+          "type": "script",
+          "label": "Script",
+          "requestCount": 22,
+          "transferSize": 137935
+        },
+        {
+          "type": "font",
+          "label": "Font",
+          "requestCount": 3,
+          "transferSize": 93197
+        },
+        {
+          "type": "document",
+          "label": "Document",
+          "requestCount": 1,
+          "transferSize": 13939
+        },
+        {
+          "type": "stylesheet",
+          "label": "Stylesheet",
+          "requestCount": 2,
+          "transferSize": 11301
+        },
+        {
+          "type": "other",
+          "label": "Other",
+          "requestCount": 1,
+          "transferSize": 912
+        },
+        {
+          "type": "third-party",
+          "label": "Third-party",
+          "requestCount": 7,
+          "transferSize": 290610
+        }
+      ]
+    }
+  ]
+}
