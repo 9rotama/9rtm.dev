@@ -1,7 +1,7 @@
 <script lang="ts">
   import { PUBLIC_BASE_URL } from "$app/env/public";
   import { isExternalLink } from "#lib/external-link.ts";
-  import { ExternalLink as ExternalLinkIcon } from "@lucide/svelte";
+  import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
   import type { Snippet } from "svelte";
   import type { HTMLAnchorAttributes } from "svelte/elements";
 
