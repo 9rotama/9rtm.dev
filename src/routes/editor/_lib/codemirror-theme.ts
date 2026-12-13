@@ -37,6 +37,7 @@ const editorTheme = EditorView.theme({
   },
   ".cm-scroller": {
     fontFamily: "var(--font-code)",
+    fontFeatureSettings: "var(--font-code--font-feature-settings)",
     lineHeight: "1.75",
     overscrollBehavior: "contain",
   },
