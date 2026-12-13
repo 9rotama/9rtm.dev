@@ -188,6 +188,8 @@
   --font-code:
     "Mona Sans Mono", "Mona Sans Mono Fallback", Consolas, "Courier New",
     Courier, Monaco, monospace;
+  /* 合字を使わない: Mona Sans Mono の calt は -- や == を1文字に見える字形へ置き換える */
+  --font-code--font-feature-settings: "calt" 0;
   --font-display:
     "Michroma", "Michroma Fallback", "Helvetica Neue", Arial, sans-serif;
 }
