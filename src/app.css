@@ -302,7 +302,7 @@
 
 html {
   @apply bg-background text-foreground;
-  @apply font-body antialiased;
+  @apply font-body;
   font-feature-settings: "ss05" on;
   transition:
     background-color 0.2s,
