@@ -4,7 +4,14 @@
   import { yamlFrontmatter } from "@codemirror/lang-yaml";
   import { LanguageDescription } from "@codemirror/language";
   import { languages } from "@codemirror/language-data";
-  import { dropCursor, EditorView, keymap } from "@codemirror/view";
+  import { openSearchPanel, search, searchKeymap } from "@codemirror/search";
+  import { EditorState } from "@codemirror/state";
+  import {
+    dropCursor,
+    EditorView,
+    keymap,
+    lineNumbers,
+  } from "@codemirror/view";
   import { minimalSetup } from "codemirror";
   import { onMount } from "svelte";
   import { blogEditorTheme } from "../_lib/codemirror-theme.ts";
@@ -24,6 +31,26 @@
 
   // language-data に Svelte と SVG が無いので、近い言語で代わりに色を付ける
   const fenceAliases: Record<string, string> = { svelte: "html", svg: "xml" };
+
+  const searchPhrases = {
+    Find: "検索",
+    Replace: "置換",
+    next: "次へ",
+    previous: "前へ",
+    all: "すべて選択",
+    "match case": "大文字と小文字を区別",
+    regexp: "正規表現",
+    "by word": "単語単位",
+    replace: "置換",
+    "replace all": "すべて置換",
+    close: "閉じる",
+    "current match": "現在の一致",
+    "on line": "行番号",
+    "replaced match on line $": "$ 行目の一致を置換しました",
+    "replaced $ matches": "$ 件を置換しました",
+    "Go to line": "移動先の行",
+    go: "移動",
+  };
 
   function fenceLanguage(info: string) {
     // ```ts:src/foo.ts のようにファイル名が続く記法があるので、コロンより前だけを言語名として見る
@@ -45,9 +72,12 @@
       doc: initialSource,
       extensions: [
         minimalSetup,
+        lineNumbers(),
         dropCursor(),
+        search({ top: true }),
+        EditorState.phrases.of(searchPhrases),
         // Tab でインデントする。キーボードだけで編集欄から出るときは Esc の後に Tab を押す
-        keymap.of([indentWithTab]),
+        keymap.of([...searchKeymap, indentWithTab]),
         EditorView.lineWrapping,
         yamlFrontmatter({
           content: markdown({ codeLanguages: fenceLanguage }),
@@ -119,9 +149,27 @@
     });
   }
 
+  export function openSearch() {
+    if (view) openSearchPanel(view);
+  }
+
   export function focus() {
     view?.focus();
   }
 </script>
 
 <div bind:this={container} class="h-full min-h-0"></div>
+
+<style>
+  /* CodeMirror のテーマには @property を書けないので、ここで登録する */
+  @property --search-button-from {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: transparent;
+  }
+  @property --search-button-to {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: transparent;
+  }
+</style>
