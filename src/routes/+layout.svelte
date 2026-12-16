@@ -40,8 +40,8 @@
       "@type": "Person",
       name: "9rotama",
       url: "https://github.com/9rotama",
-      jobTitle: "web developer",
-      description: "front-end developer in 千葉",
+      jobTitle: "front-end developer",
+      description: "front-end developer",
       sameAs: ["https://github.com/9rotama", "https://zenn.dev/9rotama"],
     },
   });

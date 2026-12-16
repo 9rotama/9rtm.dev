@@ -16,8 +16,7 @@ export const GET: RequestHandler = async () => {
 
   const feed = new Feed({
     title: "9rtm.dev",
-    description:
-      "9rotama / くろたまのプロフィール・技術ブログ。フロントエンド開発やThree.jsについて書いています。",
+    description: "personal site of 9rotama",
     id: SITE_URL,
     link: SITE_URL,
     language: "ja",

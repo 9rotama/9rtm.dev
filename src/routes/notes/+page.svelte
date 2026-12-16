@@ -138,10 +138,7 @@
   <!-- eslint-disable-next-line svelte/no-at-html-tags -->
   {@html "<script>" + tagPrefilterScript + "<" + "/script>"}
   <title>notes | 9rtm.dev</title>
-  <meta
-    name="description"
-    content="9rotama / くろたまのプロフィール・技術ブログ。フロントエンド開発やThree.jsについて書いています。"
-  />
+  <meta name="description" content="personal site of 9rotama" />
   <meta property="og:title" content="notes | 9rtm.dev" />
   <meta
     property="og:image"

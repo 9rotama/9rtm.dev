@@ -1,6 +1,6 @@
 export const profile = {
   name: "9rotama / くろたま",
-  description: "front-end developer in 千葉",
+  description: "front-end developer",
   skills: "react (w/next.js) / svelte / three.js",
   interests: "user-friendly / creative coding",
   hobbies: "rhythm games (jubeat, ez2on, etc...) ",
