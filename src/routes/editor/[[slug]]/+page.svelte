@@ -242,6 +242,22 @@
     if (await switchTo(slug)) announce(`${slug}.md を作成しました`);
   }
 
+  function isFindKey(event: KeyboardEvent): boolean {
+    if (event.key.toLowerCase() !== "f" || event.shiftKey || event.altKey) {
+      return false;
+    }
+    // macOS の Ctrl+F はカーソルを 1 文字進める操作なので、検索として扱わない
+    return /Mac/.test(navigator.platform)
+      ? event.metaKey && !event.ctrlKey
+      : event.ctrlKey && !event.metaKey;
+  }
+
+  function inDialog(event: KeyboardEvent): boolean {
+    return (
+      event.target instanceof Element && event.target.closest("dialog") !== null
+    );
+  }
+
   function reloadPreview() {
     preview?.refresh();
   }
@@ -271,6 +287,17 @@
         void flush().then(() => {
           if (saveState === "saved") announce("保存しました");
         });
+      }
+      // ブラウザの検索に任せない。プレビューの iframe 内の一致へフォーカスが移り、
+      // 検索を閉じた後の入力がエディタに届かなくなる。画面外の行は DOM に無く、検索にもかからない
+      if (
+        isFindKey(event) &&
+        !event.defaultPrevented &&
+        editor &&
+        !inDialog(event)
+      ) {
+        event.preventDefault();
+        editor.openSearch();
       }
     };
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
