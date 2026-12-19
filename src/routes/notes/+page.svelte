@@ -10,6 +10,10 @@
   import Mascot from "./_components/mascot.svelte";
   import { onMount, tick } from "svelte";
   import {
+    NOTES_TAG_PREFILTER_SCRIPT,
+    NOTES_TAG_PREFILTER_STYLE_ID,
+  } from "#lib/inline-scripts.ts";
+  import {
     setUnpublishedVisible,
     unpublishedPreview,
   } from "./_lib/unpublished-preview.svelte";
@@ -21,14 +25,13 @@
   // 最初の描画の前に同じ絞り込みを CSS で当てておく。
   // /notes を prerender から外せばサーバーで絞り込めるが、全リクエストが Worker の SSR になるため選ばない。
   // タグを空白区切りにして ~= で照合しない: 空白を含むタグで Svelte 側の絞り込みと結果が食い違う。
-  const tagPrefilterStyleId = "notes-tag-prefilter";
-  const tagPrefilterScript = `(()=>{const t=new URLSearchParams(location.search).get("tag");if(!t)return;const s=document.createElement("style");s.id=${JSON.stringify(tagPrefilterStyleId)};s.textContent='[data-note-tags]:not([data-note-tags*="'+CSS.escape(JSON.stringify(t))+'"]){display:none}';document.head.append(s)})()`;
+  // スクリプト本体は CSP でハッシュを許可するため #lib/inline-scripts.ts に置く。
 
   // CSS の絞り込みが効いた HTML を hydration する間は、サーバーの HTML と同じ全件を描画する。
   // hydration 中に絞り込むと DOM が作り直され、表示中の行もずれとして数えられるため。
   // クライアント側の遷移では CSS が無いので、最初から絞り込む。
   let filterReady = $state(
-    browser && !document.getElementById(tagPrefilterStyleId),
+    browser && !document.getElementById(NOTES_TAG_PREFILTER_STYLE_ID),
   );
   const selectedTag = $derived(
     filterReady ? page.url.searchParams.get("tag") : null,
@@ -67,7 +70,7 @@
     filterReady = true;
     await tick();
     // Svelte 側の絞り込みが反映されたので外す。残すと「all」に戻しても一覧が隠れたままになる
-    document.getElementById(tagPrefilterStyleId)?.remove();
+    document.getElementById(NOTES_TAG_PREFILTER_STYLE_ID)?.remove();
   });
 
   function selectTag(tag: string | null) {
@@ -136,7 +139,7 @@
 
 <svelte:head>
   <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-  {@html "<script>" + tagPrefilterScript + "<" + "/script>"}
+  {@html "<script>" + NOTES_TAG_PREFILTER_SCRIPT + "<" + "/script>"}
   <title>notes | 9rtm.dev</title>
   <meta name="description" content="personal site of 9rotama" />
   <meta property="og:title" content="notes | 9rtm.dev" />

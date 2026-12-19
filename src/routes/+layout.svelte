@@ -9,6 +9,7 @@
     skipReload,
   } from "#lib/note-editor/hmr.ts";
   import { ModeWatcher } from "mode-watcher";
+  import { THEME_INIT_SCRIPT } from "#lib/inline-scripts.ts";
   import "../app.css";
   import Footer from "./_components/footer.svelte";
   import NavBar from "./_components/nav-bar.svelte";
@@ -60,9 +61,12 @@
   <meta property="og:type" content={data.ogType} />
   <!-- eslint-disable-next-line svelte/no-at-html-tags -->
   {@html '<script type="application/ld+json">' + jsonLd + "<" + "/script>"}
+  <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+  {@html "<script>" + THEME_INIT_SCRIPT + "<" + "/script>"}
 </svelte:head>
 
-<ModeWatcher />
+<!-- The head script comes from THEME_INIT_SCRIPT, whose hash is in the CSP. -->
+<ModeWatcher disableHeadScriptInjection />
 {#if isEditor}
   {@render children()}
 {:else}

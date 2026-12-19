@@ -2,7 +2,10 @@
   import type { HTMLImgAttributes } from "svelte/elements";
   import ImageZoomDialog from "./image-zoom/image-zoom-dialog.svelte";
 
-  const { title, alt, ...rest }: HTMLImgAttributes = $props();
+  // Markdown images only carry src, alt and title. Not spread onto <img>:
+  // Svelte then renders inline onload/onerror attributes (to replay events
+  // from before hydration), which the CSP blocks.
+  const { src, title, alt }: HTMLImgAttributes = $props();
 
   let thumbnail = $state<HTMLImageElement>();
   let dialog: ImageZoomDialog;
@@ -19,7 +22,7 @@
   >
     <img
       bind:this={thumbnail}
-      {...rest}
+      {src}
       {alt}
       class="border-border-solid w-full rounded-lg border"
     />
