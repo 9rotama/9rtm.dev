@@ -14,4 +14,11 @@
   export { default as p } from "./p.svelte";
 </script>
 
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { defineNoteFigure } from "#lib/figure/note-figure.ts";
+
+  onMount(defineNoteFigure);
+</script>
+
 <slot />
