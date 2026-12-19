@@ -10,9 +10,11 @@ type Report = (message: string) => void;
 
 // Lightning CSS re-serializes the CSS, which resolves escapes and comments.
 // These checks run on that output: anything that can load a resource, run
-// script, or break out of the surrounding <style> element.
+// script, or break out of the surrounding <style> element. Resource functions
+// also match with a vendor prefix (-webkit-image-set()): a custom property
+// keeps them as raw tokens, so they never reach the Url visitor.
 const FORBIDDEN_OUTPUT =
-  /(?<![\w-])(?:javascript|vbscript|data):|expression\s*\(|-moz-binding|behavior\s*:|(?<![\w-])(?:image-set|image|element|cross-fade|src)\s*\(|<\/|<!--/i;
+  /(?<![\w-])(?:javascript|vbscript|data):|expression\s*\(|-moz-binding|behavior\s*:|(?<![\w-])(?:-[a-z]+-)?(?:image-set|image|element|cross-fade|src)\s*\(|<\/|<!--/i;
 const URL_FUNCTION = /url\(\s*(["']?)(.*?)\1\s*\)/gi;
 
 function isFragmentUrl(url: string): boolean {

@@ -184,6 +184,19 @@ describe("sanitizeFigure: hostile CSS", () => {
       'removed CSS containing "image-set("',
     ],
     [
+      // Inside a custom property the string never reaches the Url visitor.
+      "p { --pic: -webkit-image-set('https://evil.example/a.png' 1x); background-image: var(--pic) }",
+      'removed CSS containing "-webkit-image-set("',
+    ],
+    [
+      "p { --pic: -moz-element(#x); background-image: var(--pic) }",
+      'removed CSS containing "-moz-element("',
+    ],
+    [
+      "p { --pic: -webkit-cross-fade('https://evil.example/a.png', 'https://evil.example/b.png', 50%); background-image: var(--pic) }",
+      'removed CSS containing "-webkit-cross-fade("',
+    ],
+    [
       // The escape only turns into "</style" when Lightning CSS re-serializes it.
       "p::after { content: '\\3c/style>' }",
       'removed CSS containing "</"',
