@@ -23,8 +23,17 @@
 
   let iconFailed = $state(false);
 
-  function hideBrokenIcon() {
-    iconFailed = true;
+  // Not onerror={...} or an attachment on the <img>: for either, Svelte
+  // renders an inline `onerror` attribute to replay errors from before
+  // hydration, and the CSP blocks inline handlers. Attach to the parent
+  // instead, check for an error that already happened, then listen.
+  function hideBrokenIcon(parent: HTMLElement) {
+    const img = parent.querySelector("img");
+    if (!img) return;
+    const fail = () => (iconFailed = true);
+    if (img.complete && img.naturalWidth === 0) fail();
+    img.addEventListener("error", fail);
+    return () => img.removeEventListener("error", fail);
   }
 </script>
 
@@ -61,14 +70,12 @@
         >{description}</span
       >
     {/if}
-    <span class="text-muted flex items-center gap-1 text-xs">
+    <span
+      class="text-muted flex items-center gap-1 text-xs"
+      {@attach hideBrokenIcon}
+    >
       {#if icon && !iconFailed}
-        <img
-          src={icon}
-          alt=""
-          class="size-4 rounded-sm"
-          onerror={hideBrokenIcon}
-        />
+        <img src={icon} alt="" class="size-4 rounded-sm" />
       {:else}
         <LinkIcon class="size-3.5" aria-hidden="true" />
       {/if}

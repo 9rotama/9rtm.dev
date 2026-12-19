@@ -10,6 +10,7 @@ import {
   noteEditorApiPlugin,
 } from "./src/lib/note-editor/vite-plugin.ts";
 import { excludeUnpublishedNotesPlugin } from "./src/lib/unpublished-notes/vite-plugin.ts";
+import { csp } from "./src/lib/csp.ts";
 import { inlineFigureHmrPlugin } from "./src/lib/figure/vite-plugin.ts";
 
 export default defineConfig(({ mode }) => {
@@ -23,7 +24,7 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       linkPreviewBuildPlugin({ baseUrl: env.PUBLIC_BASE_URL }),
       inlineFigureHmrPlugin(),
-      sveltekit({ ...svelteOptions, adapter: agentAdapter() }),
+      sveltekit({ ...svelteOptions, csp, adapter: agentAdapter() }),
     ],
     ssr: {
       // Bundle Kit's cookie dependency so SSR cannot resolve an unrelated version outside this project.
