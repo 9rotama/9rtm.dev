@@ -8,7 +8,7 @@ import remarkGfm from "remark-gfm";
 import { createHighlighter } from "shiki";
 import rehypeLinkPreview from "./src/lib/link-preview/rehype-link-preview.ts";
 import { renderMermaidMarkup } from "./src/lib/mermaid/render-mermaid.ts";
-import rehypeInlineSvg from "./src/lib/svg-diagram/rehype-inline-svg.ts";
+import rehypeInlineFigure from "./src/lib/figure/rehype-inline-figure.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -42,8 +42,8 @@ const mdsvexOptions = {
     rehypeSlug,
     // @ts-expect-error mdsvex still uses unified 9 types; these plugins accept HAST roots.
     rehypeUnwrapImages,
-    // Runs after unwrapping so standalone diagrams become <figure> at the root.
-    rehypeInlineSvg(),
+    // Runs after unwrapping so standalone figures sit at the root.
+    rehypeInlineFigure(),
     rehypeLinkPreview({
       baseUrl: process.env.PUBLIC_BASE_URL || "https://9rtm.dev",
     }),

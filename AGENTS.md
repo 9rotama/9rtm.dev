@@ -11,6 +11,6 @@ SvelteKitとTypeScriptを中心に構築した個人サイト・ブログ。
 
 Webフォントを導入または更新するときは、`docs/webfont-guidelines.md`に従う。
 
-## 記事の SVG 図
+## 記事の図
 
-記事に SVG 図を追加または作成するときは、`docs/svg-diagrams.md`に従う。
+記事に図を追加または作成するときは、`docs/figures.md`に従う。

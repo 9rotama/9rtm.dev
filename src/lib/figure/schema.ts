@@ -1,9 +1,54 @@
 /**
- * Allowlists for diagram SVGs. Names are real SVG attribute / CSS property
- * names (kebab-case), not hast property names.
+ * Allowlists for figure HTML. Names are real HTML / SVG attribute names
+ * (kebab-case or SVG camelCase), not hast property names.
  */
 
-export const ALLOWED_ELEMENTS = new Set([
+/** HTML elements allowed outside of `<svg>`. */
+export const HTML_ELEMENTS = new Set([
+  "div",
+  "span",
+  "p",
+  "br",
+  "hr",
+  "ul",
+  "ol",
+  "li",
+  "dl",
+  "dt",
+  "dd",
+  "table",
+  "caption",
+  "colgroup",
+  "col",
+  "thead",
+  "tbody",
+  "tfoot",
+  "tr",
+  "th",
+  "td",
+  "strong",
+  "em",
+  "b",
+  "i",
+  "s",
+  "u",
+  "small",
+  "sub",
+  "sup",
+  "mark",
+  "code",
+  "kbd",
+  "pre",
+  "blockquote",
+  "q",
+  "abbr",
+  "time",
+  "a",
+  "svg",
+]);
+
+/** SVG elements allowed inside `<svg>`. */
+export const SVG_ELEMENTS = new Set([
   "svg",
   "g",
   "defs",
@@ -47,8 +92,40 @@ export const ALLOWED_ELEMENTS = new Set([
  */
 export const SILENTLY_DROPPED_ELEMENTS = new Set(["metadata"]);
 
-/** CSS properties allowed both as presentation attributes and in `style`. */
-export const ALLOWED_PRESENTATION = new Set([
+/** Attributes allowed on every element, HTML or SVG. */
+export const GLOBAL_ATTRIBUTES = new Set([
+  "id",
+  "class",
+  "style",
+  "lang",
+  "dir",
+  "title",
+  "role",
+  "aria-label",
+  "aria-hidden",
+  "aria-labelledby",
+  "aria-describedby",
+]);
+
+/** Extra attributes for specific HTML elements. */
+export const HTML_ELEMENT_ATTRIBUTES: Record<string, ReadonlySet<string>> = {
+  a: new Set(["href"]),
+  ol: new Set(["start", "reversed"]),
+  col: new Set(["span"]),
+  colgroup: new Set(["span"]),
+  th: new Set(["colspan", "rowspan", "scope", "headers", "abbr"]),
+  td: new Set(["colspan", "rowspan", "headers"]),
+  time: new Set(["datetime"]),
+};
+
+/**
+ * `<a>` attributes the plugin owns. Authors (and AI) often add them by
+ * habit, so they are replaced rather than reported.
+ */
+export const MANAGED_LINK_ATTRIBUTES = new Set(["target", "rel"]);
+
+/** SVG presentation attributes; their values may carry `url(#id)`. */
+export const SVG_PRESENTATION = new Set([
   "alignment-baseline",
   "clip-path",
   "clip-rule",
@@ -93,14 +170,11 @@ export const ALLOWED_PRESENTATION = new Set([
   "writing-mode",
 ]);
 
-export const ALLOWED_ATTRIBUTES = new Set([
-  ...ALLOWED_PRESENTATION,
-  "id",
-  "style",
+export const SVG_ATTRIBUTES = new Set([
+  ...SVG_PRESENTATION,
   "transform",
   "href",
   "xlink:href",
-  "lang",
   "xml:space",
   // geometry
   "viewBox",
@@ -171,9 +245,8 @@ export const ALLOWED_ATTRIBUTES = new Set([
 ]);
 
 /**
- * Attributes dropped without reporting an issue. Namespace declarations are
- * meaningless in inline SVG, and role / aria-* on the root are always
- * overwritten from the Markdown alt text.
+ * Attributes dropped without reporting an issue: namespace declarations are
+ * meaningless in HTML-parsed SVG.
  */
 export const SILENTLY_DROPPED_ATTRIBUTES = new Set([
   "xmlns",
@@ -181,12 +254,24 @@ export const SILENTLY_DROPPED_ATTRIBUTES = new Set([
   "version",
   "baseProfile",
 ]);
-export const ROOT_MANAGED_ATTRIBUTES = new Set([
-  "role",
-  "aria-label",
-  "aria-labelledby",
-  "aria-describedby",
-  "aria-hidden",
+
+/**
+ * Lightning CSS rule types allowed in a figure stylesheet. Everything that
+ * loads resources (`@import`, `@font-face`) or registers something outside
+ * the shadow tree (`@property`, `@counter-style`, ...) is left out.
+ */
+export const ALLOWED_CSS_RULES = new Set([
+  "style",
+  "media",
+  "supports",
+  "container",
+  "layer-block",
+  "layer-statement",
+  "keyframes",
+  "scope",
+  "starting-style",
+  "nesting",
+  "nested-declarations",
 ]);
 
 export const FRAGMENT_ID = /^[A-Za-z_][\w.-]*$/;

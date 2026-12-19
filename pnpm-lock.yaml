@@ -187,6 +187,9 @@ importers:
       hast-util-to-html:
         specifier: ^9.0.7
         version: 9.0.7
+      lightningcss:
+        specifier: ^1.33.0
+        version: 1.33.0
       mdsvex:
         specifier: ^0.12.8
         version: 0.12.8(svelte@5.57.3(@typescript-eslint/types@8.72.1))
