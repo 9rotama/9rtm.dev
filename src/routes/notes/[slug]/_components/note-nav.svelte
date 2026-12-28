@@ -44,7 +44,9 @@
         />
       {/if}
     </span>
-    <span class="truncate text-sm">{note.title}</span>
+    <span class="text-sm wrap-anywhere {isPrev ? '' : 'text-right'}"
+      >{note.title}</span
+    >
   </a>
 {/snippet}
 
