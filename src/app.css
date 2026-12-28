@@ -309,6 +309,16 @@ html {
     color 0.2s;
 }
 
+/*
+ * ボタンごとに cursor-pointer を付ける方式にしない: Tailwind v4 の button は既定で cursor: default なので、付け忘れが起きる。
+ * base レイヤーの外に出さない: cursor-zoom-in などのユーティリティで上書きできなくなる。
+ */
+@layer base {
+  :is(button, [role="button"]):not(:disabled) {
+    cursor: pointer;
+  }
+}
+
 /* Global scrollbar styling */
 * {
   scrollbar-width: thin;
