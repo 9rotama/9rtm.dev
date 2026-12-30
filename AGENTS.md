@@ -10,3 +10,7 @@ SvelteKitとTypeScriptを中心に構築した個人サイト・ブログ。
 ## Webフォント
 
 Webフォントを導入または更新するときは、`docs/webfont-guidelines.md`に従う。
+
+## 記事の図
+
+記事に図を追加または作成するときは、`docs/figures.md`に従う。
