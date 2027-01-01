@@ -356,9 +356,64 @@ html {
   @apply text-muted;
 }
 
+.markdown .task-list-item {
+  @apply relative list-none;
+}
+
 .markdown video {
   @apply my-8 block h-auto max-w-full rounded-lg;
   margin-inline: auto;
+}
+
+.markdown blockquote {
+  @apply text-muted relative my-8 pl-9;
+}
+
+/* 代替テキスト付きの content だけにしない: 未対応のブラウザでは宣言ごと無効になり、引用符が出ない */
+.markdown blockquote::before {
+  @apply font-display text-accent absolute top-0 left-0 text-5xl leading-none select-none;
+  content: "\201C";
+  content: "\201C" / "";
+}
+
+.markdown blockquote::after {
+  @apply bg-border absolute top-8 bottom-1 left-2 w-px;
+  content: "";
+}
+
+.markdown blockquote blockquote {
+  @apply my-4;
+}
+
+/* 子要素の余白を残さない: 縦線が本文より上下にはみ出す */
+.markdown blockquote > :first-child {
+  @apply mt-0;
+}
+
+.markdown blockquote > :last-child {
+  @apply mb-0;
+}
+
+.markdown hr {
+  @apply via-border my-12 h-px border-0 bg-gradient-to-r from-transparent to-transparent;
+}
+
+.markdown :is(th, td) {
+  @apply min-w-20 px-4 py-2;
+}
+
+/* 不透明な背景にしない: 表を囲む枠の内側の影が見出し行で隠れる */
+.markdown th {
+  @apply bg-border/20 text-heading-foreground font-bold;
+}
+
+/* すべての th を左寄せにしない: Markdown の列の寄せ方は align 属性で付き、CSS の text-align に負ける */
+.markdown th:not([align]) {
+  @apply text-left;
+}
+
+.markdown tbody tr {
+  @apply border-border border-t;
 }
 
 @keyframes blurred-fade-in {
